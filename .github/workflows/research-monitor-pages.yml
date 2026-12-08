@@ -12,6 +12,7 @@ on:
       - 'images/**'
       - 'clinician-in-the-loop/**'
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -42,10 +43,26 @@ jobs:
           npm run build
           node --import tsx scripts/assemble-site.ts
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - id: upload
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: tools/research-monitor/.site-publication
           include-hidden-files: true # Keep the generated .nojekyll marker in the Pages archive.
+      - name: Check out the shared Pages artifact check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: YazhouZhu19/oevryn-data
+          ref: ed05ee4a6cf9cd2a0d470c7ac264b1930464db31
+          path: .pages-tools
+          sparse-checkout: /scripts/wait-pages-artifact.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Wait for uploaded Pages artifact visibility
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: python3 .pages-tools/scripts/wait-pages-artifact.py
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Verify public web revision
