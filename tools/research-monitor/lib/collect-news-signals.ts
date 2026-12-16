@@ -159,6 +159,28 @@ export async function collectNewsWindows(
       queue.filter((item) => !freshKeys.has(key(item))).map((window) => [key(window), window]),
     ).values(),
   ];
+  // A failed recent window can sit behind a full rotation of older attempts.
+  // Match the exact queued window, even if midnight moved it into history.
+  // Only generated catalog URLs are used to issue requests.
+  const retries = new Map<string, NewsWindow>();
+  for (const window of queue) {
+    const old = sourceMap.get(window.queryId);
+    if (
+      old?.error &&
+      recentCheckedAt[window.queryId] &&
+      old.url === newsWindowUrl(queryMap.get(window.queryId)!, window)
+    )
+      retries.set(window.queryId, window);
+  }
+  // Promote at most one retry per lane. All remaining work keeps its normal
+  // order and neither lane can consume the other lane's reserved requests.
+  for (const lane of [fresh, history]) {
+    const index = lane.findIndex((window) => {
+      const retry = retries.get(window.queryId);
+      return retry && key(window) === key(retry);
+    });
+    if (index > 0) lane.unshift(...lane.splice(index, 1));
+  }
   const pending: NewsWindow[] = [],
     records = new Map<string, NewsSignal>();
   const stats = new Map<
@@ -173,7 +195,7 @@ export async function collectNewsWindows(
     successes = 0;
   while ((fresh.length || history.length) && requests < budget) {
     // Two recent windows then one historical window; either queue can borrow
-    // unused slots. Historical/split/failed work remains FIFO across runs.
+    // unused slots. Historical work after the promoted retry remains FIFO.
     const lane = fresh.length && (!history.length || requests % 3 !== 2) ? fresh : history;
     const window = lane.shift()!,
       query = queryMap.get(window.queryId);
@@ -190,6 +212,8 @@ export async function collectNewsWindows(
       const response = await fetchText(url);
       if (response.status < 200 || response.status >= 300) throw new Error("Google RSS request failed");
       const parsed = parseRss(response.body, query.id, url, now, days);
+      const retry = retries.get(query.id);
+      if (retry && key(retry) === key(window)) retries.delete(query.id);
       successes++;
       entry.successes++;
       entry.received += parsed.received;
@@ -239,11 +263,15 @@ export async function collectNewsWindows(
     const remaining = state.queue.filter((item) => item.queryId === query.id).length;
     const coverage = `Google News 多维检索目录 ${NEWS_DISCOVERY_VERSION}；${NEWS_QUERIES.length} 条中英查询，近 ${days} 天按月分窗，密集结果继续按天拆分。近期与历史窗口按 2:1 分配请求，空闲配额互借；本查询本轮处理 ${entry?.requests ?? 0} 个窗口，成功 ${entry?.successes ?? 0} 个，密集窗口 ${entry?.dense ?? 0}，待续查 ${remaining} 个；所有查询合计待续查 ${state.queue.length} 个。${!entry && !old ? "尚未请求，等待轮转检索。" : !entry ? "本轮未请求，保留上次实际检查时间。" : ""}高相关与候选由可解释词义规则区分；Google 索引及结果上限仍会漏收，原始正文未核验。`;
     if (!entry && old) return { ...old, coverage };
+    // A different window can succeed while this one is still queued. Preserve
+    // the error and the window it describes until that exact retry succeeds.
+    const unresolved = retries.get(query.id);
+    if (unresolved && old?.error && !errors.length) errors.push(old.error);
     return {
       id: query.id,
       name: query.name,
       kind: "news",
-      url: newsWindowUrl(query, window),
+      url: newsWindowUrl(query, unresolved ?? window),
       status: !entry ? "pending" : !entry.successes ? "error" : errors.length || remaining ? "partial" : "ok",
       checkedAt: entry ? now : null,
       lastSuccessAt: entry?.successes ? now : (old?.lastSuccessAt ?? null),

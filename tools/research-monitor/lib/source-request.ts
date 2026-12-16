@@ -5,6 +5,11 @@ const ARXIV_TIMEOUT_MS = 60000;
 const DEFAULT_TIMEOUT_MS = 25000;
 const MAX_RETRY_WAIT_MS = 60000;
 const ARXIV_HOST = "export.arxiv.org";
+const EPMC_BACKOFF_MS = [5000, 15000];
+const EPMC_FINAL_TIMEOUT_MS = 40000;
+// One fetcher serves the paper collection. Limit extra waits across all
+// directions and cursors to 150 seconds of the shared 45-minute sync job.
+const EPMC_EXTRA_TIME_MS = 150000;
 
 export class SourceRequestError extends Error {
   constructor(
@@ -59,11 +64,13 @@ export function createOfficialTextFetcher(dependencies: RequestDependencies = {}
   const cooldowns = new Map<string, { until: number; status: number }>();
   let arxivLastStarted: number | undefined;
   let arxivQueue: Promise<unknown> = Promise.resolve();
+  let epmcRemainingMs = EPMC_EXTRA_TIME_MS;
 
   const execute: FetchText = async (url) => {
-    const hostname = new URL(url).hostname;
+    const { hostname, pathname } = new URL(url);
     const isArxiv = hostname === ARXIV_HOST;
-    const timeoutMs = isArxiv ? ARXIV_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+    const isEpmc = hostname === "www.ebi.ac.uk" && pathname.startsWith("/europepmc/");
+    let epmcDelayed = false;
     const cooldown = cooldowns.get(hostname);
     if (cooldown && cooldown.until > now()) {
       throw new SourceRequestError(
@@ -74,6 +81,11 @@ export function createOfficialTextFetcher(dependencies: RequestDependencies = {}
     }
     cooldowns.delete(hostname);
     for (let attempt = 1; attempt <= 3; attempt++) {
+      const extend =
+        epmcDelayed && attempt === 3 && epmcRemainingMs >= EPMC_FINAL_TIMEOUT_MS - DEFAULT_TIMEOUT_MS;
+      const timeoutMs = isArxiv ? ARXIV_TIMEOUT_MS : extend ? EPMC_FINAL_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+      const started = extend ? now() : 0;
+      if (extend) epmcRemainingMs -= EPMC_FINAL_TIMEOUT_MS - DEFAULT_TIMEOUT_MS;
       let status: number | undefined;
       let retryMs = (isArxiv ? 5000 : 1500) * 2 ** (attempt - 1);
       let signal: AbortSignal | undefined;
@@ -141,7 +153,21 @@ export function createOfficialTextFetcher(dependencies: RequestDependencies = {}
           : (error instanceof Error ? error.message : String(error)) +
             (cause ? ` (${cause.code ?? cause.message ?? "unknown cause"})` : "");
         if (attempt === 3) throw new SourceRequestError(`${detail}（已尝试 ${attempt} 次）`, status, attempt);
+        if (isEpmc && (status === 503 || timedOut)) {
+          epmcDelayed = true;
+          // Retry-After and the original delay are already in retryMs.
+          // Spend only the additional wait, never shorten the server's delay.
+          const extra = Math.min(epmcRemainingMs, Math.max(0, EPMC_BACKOFF_MS[attempt - 1] - retryMs));
+          epmcRemainingMs -= extra;
+          retryMs += extra;
+        }
         await sleep(retryMs);
+      } finally {
+        // A fast 503 does not consume the time reserved for a slow body.
+        if (extend) {
+          const used = Math.max(DEFAULT_TIMEOUT_MS, now() - started);
+          epmcRemainingMs += Math.max(0, EPMC_FINAL_TIMEOUT_MS - used);
+        }
       }
     }
     throw new SourceRequestError("请求失败", undefined, 3);

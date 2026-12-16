@@ -7,7 +7,7 @@ import {
   NEWS_REQUEST_BUDGET,
   NEWS_BACKFILL_BUDGET,
 } from "../lib/collect-news-signals";
-import { NEWS_QUERIES } from "../lib/news-discovery";
+import { NEWS_DISCOVERY_VERSION, NEWS_QUERIES } from "../lib/news-discovery";
 import { emptyResearchSignalsData, type NewsSignal } from "../lib/research-signals";
 
 const now = "2026-10-15T03:00:00.000Z";
@@ -443,4 +443,99 @@ test("resuming after a long outage restores missing history even when the old qu
     () => ({ received: 0, records: [] }),
   );
   assert(resumed.state.queue.some((window) => window.from < "2026-11-16" && window.to > "2026-10-15"));
+});
+
+// The two lanes can contain different windows for the same source. A failed
+// recent check is newer than all the other queries and would normally run last.
+function failedRefresh(targets: (typeof NEWS_QUERIES)[number][]) {
+  const older = "2026-10-14T00:00:00.000Z";
+  const history = newsBackfillPlan(older, 29);
+  const recent = newsBackfillPlan(now, 29);
+  const failed = targets.map((query) => recent.find((w) => w.queryId === query.id)!);
+  const checked = Object.fromEntries(NEWS_QUERIES.map((q) => [q.id, targets.includes(q) ? now : older]));
+  return {
+    ...emptyResearchSignalsData(now),
+    sources: targets.map((query, i) => ({
+      id: query.id,
+      name: query.name,
+      kind: "news" as const,
+      url: newsWindowUrl(query, failed[i]),
+      status: "error" as const,
+      checkedAt: now,
+      lastSuccessAt: older,
+      received: 0,
+      retained: 0,
+      error: "Google RSS window failed",
+      coverage: "Retry pending",
+    })),
+    discoveryState: {
+      news: {
+        catalogVersion: NEWS_DISCOVERY_VERSION + ":365",
+        cursor: 0,
+        completedWindows: 9,
+        recentCheckedAt: checked,
+        queue: [...history, ...failed],
+      },
+    },
+  };
+}
+
+test("the failed microscopy window retries before older attempts, even after UTC rollover", async () => {
+  const query = NEWS_QUERIES.find((q) => q.id === "google-news-microscopy")!;
+  const previous = failedRefresh([query]);
+  const failedUrl = previous.sources[0].url;
+  const saved = JSON.stringify(previous);
+  for (const next of ["2026-10-15T03:30:00.000Z", "2026-10-16T03:30:00.000Z"]) {
+    const calls: string[] = [];
+    const result = await collectNewsWindows(
+      previous,
+      next,
+      365,
+      async (url) => {
+        calls.push(url);
+        return { status: 200, body: "ok" };
+      },
+      () => ({ records: [], received: 0 }),
+    );
+    const source = result.sources.find((s) => s.id === query.id)!;
+    assert.equal(calls.length, NEWS_REQUEST_BUDGET);
+    assert.equal(calls.filter((url) => url === failedUrl).length, 1);
+    const currentEnd = newsBackfillPlan(next, 29)[0].to;
+    assert.equal(
+      calls.filter((url) => new URL(url).searchParams.get("q")!.includes("before:" + currentEnd)).length,
+      (NEWS_REQUEST_BUDGET * 2) / 3,
+    );
+    assert.equal(source.error, null);
+    assert.equal(source.lastSuccessAt, next);
+    assert(!result.state.queue.some((w) => w.queryId === query.id && newsWindowUrl(query, w) === failedUrl));
+    assert.equal(JSON.stringify(previous), saved);
+  }
+});
+
+test("one retry preserves rotation and a successful history request cannot clear another pending failure", async () => {
+  const [first, second] = NEWS_QUERIES;
+  const previous = failedRefresh([first, second]);
+  const calls: string[] = [];
+  const result = await collectNewsWindows(
+    previous,
+    "2026-10-15T04:00:00.000Z",
+    365,
+    async (url) => {
+      calls.push(url);
+      return { status: url === previous.sources[0].url ? 503 : 200, body: "ok" };
+    },
+    () => ({ records: [], received: 0 }),
+  );
+  assert.equal(calls.length, NEWS_REQUEST_BUDGET);
+  assert(calls.includes(previous.sources[0].url));
+  assert(!calls.includes(previous.sources[1].url));
+  for (const [i, query] of [first, second].entries()) {
+    const source = result.sources.find((s) => s.id === query.id)!;
+    assert.equal(source.status, "partial");
+    assert(source.error);
+    assert.equal(source.url, previous.sources[i].url);
+    assert(result.state.queue.some((w) => w.queryId === query.id && newsWindowUrl(query, w) === source.url));
+  }
+  assert.equal(result.state.recentCheckedAt![second.id], now);
+  assert.equal(result.attemptStats.successes, NEWS_REQUEST_BUDGET - 1);
 });

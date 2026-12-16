@@ -213,7 +213,13 @@ const analysis = createAnalysisSnapshot({
   paperManifestSha256: await hash("public-papers-v3.json"),
   signalsManifestSha256: await hash("signals-v2/manifest.json"),
 });
-await writeFolioEdition(resolve(".e2e-dist"), analysis, data.papers, signals.records);
+const folioEditionSha256 = await writeFolioEdition(
+  resolve(".e2e-dist"),
+  analysis,
+  data.papers,
+  signals.records,
+);
+await writeFile(".e2e-dist/deployment.json", JSON.stringify({ folioEditionSha256 }));
 const analysisText = JSON.stringify(analysis) + "\n";
 await writeFile(join(target, "analysis-summary.json"), analysisText);
 await writeFile(
