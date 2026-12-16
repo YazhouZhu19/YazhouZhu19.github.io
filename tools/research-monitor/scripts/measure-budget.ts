@@ -314,6 +314,10 @@ export async function measureBuild(root: string, config: BudgetConfig): Promise<
     initialData: total(initialData),
     initialMeasuredResources: total([...assets.filter((asset) => asset.initial), ...initialData]),
   };
+  // Preserve the historical entry regression checks while enforcing a much
+  // smaller total for the public Folio edition.
+  if (initialData.some((d) => d.id === "folio-edition"))
+    Object.assign(totals, { folioStartup: totals.initialMeasuredResources });
   const report: BudgetReport = {
     schemaVersion: 1,
     measuredAt: new Date().toISOString(),

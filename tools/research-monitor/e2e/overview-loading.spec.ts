@@ -1,4 +1,4 @@
-import { test, expect, openHome, openLibrary } from "./test-support";
+import { test, expect, openHome, openLibrary, advancedUrl } from "./test-support";
 
 test("dashboard uses only its projection; full records start when the library is requested", async ({
   page,
@@ -18,7 +18,7 @@ for (const route of ["github", "news"])
   test(`${route} opens without requesting paper data`, async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(request.url()));
-    await page.goto(`./#/${route}`);
+    await page.goto(advancedUrl(`#/${route}`));
     await expect(
       page.locator(route === "github" ? ".github-dashboard-summary" : ".news-dashboard-summary"),
     ).toBeVisible();

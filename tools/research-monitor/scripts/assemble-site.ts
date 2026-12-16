@@ -24,6 +24,10 @@ for (const item of await readdir(monitor))
 for (const item of await readdir("dist"))
   if (item !== "data" && item !== ".vite")
     await cp(join("dist", item), join(monitor, item), { recursive: true });
+// A matched fallback for the interval before the independent data site publishes.
+for (const name of await readdir("dist/data"))
+  if (name.startsWith("folio-") && name !== "folio-edition.json")
+    await cp(join("dist/data", name), join(monitor, "folio-cache", name), { recursive: true });
 const deployment = JSON.parse(await readFile(join(monitor, "deployment.json"), "utf8"));
 deployment.dataBaseUrl = process.env.VITE_MONITOR_DATA_BASE_URL;
 deployment.role = "web";

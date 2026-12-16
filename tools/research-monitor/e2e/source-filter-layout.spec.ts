@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, navLabels } from "./test-support";
+import { test, expect, navLabels, advancedUrl } from "./test-support";
 
 type Source = "github" | "news";
 type Theme = "light" | "dark";
@@ -107,7 +107,7 @@ for (const theme of ["light", "dark"] as const) {
       const en = info.project.name === "en";
       await page.setViewportSize({ width, height: 1000 });
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
-      await page.goto("./#/news");
+      await page.goto(advancedUrl("#/news"));
       const coldNews = await filterLayout(page, "news");
       expectLayout(coldNews, width, theme);
       expect(coldNews.values).toEqual(["30", "publication", "all", "all", "latest"]);
@@ -124,7 +124,7 @@ for (const theme of ["light", "dark"] as const) {
       const fresh = await context.newPage();
       await fresh.setViewportSize({ width, height: 1000 });
       await fresh.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
-      await fresh.goto("./#/github");
+      await fresh.goto(advancedUrl("#/github"));
       const coldGithub = await filterLayout(fresh, "github");
       expect(coldGithub).toEqual(githubAfterNews);
       await navigate(fresh, "news", en);
@@ -149,7 +149,7 @@ for (const theme of ["light", "dark"] as const) {
     const layouts = [];
     for (const source of ["news", "github"] as const) {
       await page.setViewportSize({ width: 1201, height: 1000 });
-      await page.goto(`./#/${source}`);
+      await page.goto(advancedUrl(`#/${source}`));
       for (const width of [1201, 1200, 601, 600]) {
         await page.setViewportSize({ width, height: 1000 });
         const layout = await filterLayout(page, source);
@@ -178,7 +178,7 @@ test("the temporary window comparison action never changes desktop filter widths
     await route.continue();
   });
   try {
-    await page.goto("./#/github");
+    await page.goto(advancedUrl("#/github"));
     const toolbar = page.locator(".github-signals .source-filter-toolbar");
     const compare = toolbar.getByRole("button", {
       name: /比较相邻时间窗|正在准备窗口比较|Compare adjacent windows|Preparing window comparison/,

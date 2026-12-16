@@ -350,3 +350,24 @@ export async function api(
   writeData(target, data);
   return { ok: true, teams: data.teams };
 }
+
+// Folio cards already come from the verified paper edition. Changing a bookmark
+// should never require the full archive or overwrite notes from another tab.
+export function toggleFolioPaper(ids: readonly string[], add: boolean) {
+  const target = storage();
+  const data = readData(target);
+  const found = data.collections.filter((row) => ids.includes(row.paperId));
+  if (add && !found.length) {
+    const now = new Date().toISOString();
+    data.collections.unshift({
+      ...collectionInput.parse({ paperId: ids[0] }),
+      createdAt: now,
+      updatedAt: now,
+    });
+  } else if (!add && found.length) {
+    if (found.some((row) => row.note || row.stage !== "待读")) return false;
+    data.collections = data.collections.filter((row) => !ids.includes(row.paperId));
+  } else return true;
+  writeData(target, data);
+  return true;
+}

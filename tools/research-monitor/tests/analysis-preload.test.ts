@@ -19,7 +19,11 @@ type Link = {
   addEventListener: (event: string, callback: () => void) => void;
   remove: () => void;
 };
-function execute(script: string, hash: string, page = "https://web.example/research-monitor/") {
+function execute(
+  script: string,
+  hash: string,
+  page = "https://web.example/research-monitor/?workspace=advanced",
+) {
   const links: Link[] = [];
   const calls: { url: string; options: RequestInit }[] = [];
   const events: string[] = [];
@@ -94,10 +98,28 @@ function execute(script: string, hash: string, page = "https://web.example/resea
 const resources = { modules: ["assets/analysis-123.js"], styles: ["assets/analysis-456.css"] };
 const script = analysisPreloadScript(resources, "/research-monitor/");
 
-test("only the current and legacy analysis routes start resources, including query parameters", () => {
+test("Folio skips the advanced preload, while legacy analysis filters keep it", () => {
+  for (const entry of ["", "en/"]) {
+    const page = `https://web.example/research-monitor/${entry}`;
+    for (const hash of ["#/analysis", "#/analysis?", "#/outlook", "#/analysis/review/3", "#/analysis/main"]) {
+      const result = execute(script, hash, page);
+      assert.equal(result.calls.length, 0, hash);
+      assert.equal(result.links.length, 0, hash);
+    }
+    for (const hash of ["#/analysis?tab=niche", "#/outlook?scope=all"]) {
+      assert.equal(execute(script, hash, page).calls.length, 1, hash);
+    }
+  }
+});
+
+test("only advanced analysis routes start resources, including query parameters", () => {
   for (const hash of ["#/analysis", "#/outlook", "#/analysis?tab=niche", "#/outlook?scope=all"]) {
     for (const locale of ["", "en/"]) {
-      const result = execute(script, hash, `https://web.example/research-monitor/${locale}`);
+      const result = execute(
+        script,
+        hash,
+        `https://web.example/research-monitor/${locale}?workspace=advanced`,
+      );
       result.domReady();
       assert.equal(result.calls.length, 1, `${locale}${hash}`);
       assert.equal(result.calls[0].url, "https://web.example/research-monitor/analysis-bootstrap-v2.json");
@@ -280,7 +302,11 @@ test("a real Vite build injects hashed static dependencies in the head with an e
       const stylesheet = html.search(/<link[^>]*rel=["']stylesheet["']/);
       assert.ok(stylesheet >= 0, `${path} must contain the entry stylesheet`);
       assert.ok(html.indexOf(injected[0]) < stylesheet, path);
-      const observed = execute(injected[1], "#/analysis", `https://web.example/research-monitor/${path}`);
+      const observed = execute(
+        injected[1],
+        "#/analysis",
+        `https://web.example/research-monitor/${path}?workspace=advanced`,
+      );
       observed.domReady();
       assert.deepEqual(
         observed.links.filter(({ rel }) => rel === "modulepreload").map(({ href }) => href),

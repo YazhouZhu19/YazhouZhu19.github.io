@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createAnalysisManifest, createAnalysisSnapshot } from "../scripts/analysis-snapshot";
 import { encodeAnalysisTransport } from "../lib/analysis-transport";
 import { createAnalysisManifestV2 } from "../scripts/analysis-transport";
+import { writeFolioEdition } from "../scripts/folio-edition";
 import { createPaperOverview } from "../scripts/paper-overview";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -128,7 +129,7 @@ const repos: GitHubSignal[] = ["atlas-segmentation", "beacon-reconstruction", "i
     title: name,
     fullName: `fixture-lab/${name}`,
     url: `https://github.com/fixture-lab/${name}`,
-    summary: "Open source deep learning medical image segmentation for CT and MRI.",
+    summary: `Open source deep learning medical image segmentation for CT and MRI. Project ${name}.`,
     summaryKind: "repository-description",
     publisher: "fixture-lab",
     publishedAt: ago(i + 2),
@@ -212,6 +213,7 @@ const analysis = createAnalysisSnapshot({
   paperManifestSha256: await hash("public-papers-v3.json"),
   signalsManifestSha256: await hash("signals-v2/manifest.json"),
 });
+await writeFolioEdition(resolve(".e2e-dist"), analysis, data.papers, signals.records);
 const analysisText = JSON.stringify(analysis) + "\n";
 await writeFile(join(target, "analysis-summary.json"), analysisText);
 await writeFile(

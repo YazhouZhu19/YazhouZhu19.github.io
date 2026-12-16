@@ -1,5 +1,5 @@
 import type { BrowserContext } from "@playwright/test";
-import { test, expect } from "./test-support";
+import { test, expect, advancedUrl } from "./test-support";
 
 const hostChunk = /\/assets\/notification-host-[^/]+\.js(?:\?|$)/;
 
@@ -22,7 +22,7 @@ test("save notifications load on demand and retain queued ordering and presentat
   const en = info.project.name === "en";
   const host = await holdNotificationHost(context);
   try {
-    await page.goto("./#/papers/library?days=all&q=Atlas&scope=all");
+    await page.goto(advancedUrl("#/papers/library?days=all&q=Atlas&scope=all"));
     const row = page.locator(".paper-row");
     await expect(row).toHaveCount(1);
     const save = row.getByRole("button", {
@@ -66,7 +66,7 @@ test("the first backup error loads the notification renderer and remains visible
   context.on("request", (request) => {
     if (hostChunk.test(request.url())) requests.push(request.url());
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   await expect(page.locator(".analysis-history article[data-history-id]")).toHaveCount(3);
   expect(requests).toEqual([]);
   await page.getByRole("button", { name: en ? "Local data" : "本机数据", exact: true }).click();
@@ -89,7 +89,7 @@ test("a paper load completed before the slow notification host never leaves a st
   const en = info.project.name === "en";
   const host = await holdNotificationHost(context);
   try {
-    await page.goto("./#/analysis");
+    await page.goto(advancedUrl("#/analysis"));
     const analysis = page.locator(".integrated-analysis");
     await analysis
       .getByRole("button", { name: en ? "Mainstream directions" : "主流研究方向", exact: true })
@@ -136,7 +136,7 @@ test("an unavailable notification module keeps Analysis usable and delivers late
     requests++;
     return route.fulfill({ status: 503, contentType: "text/plain", body: "Temporarily unavailable" });
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   const history = page.locator(".analysis-history article[data-history-id]");
   await expect(history).toHaveCount(3);
   await page.getByRole("button", { name: en ? "Local data" : "本机数据", exact: true }).click();

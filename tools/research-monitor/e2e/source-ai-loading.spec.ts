@@ -1,4 +1,4 @@
-import { test, expect } from "./test-support";
+import { test, expect, advancedUrl } from "./test-support";
 
 const paperManifest = /\/data\/(?:public-papers-v[23]|papers)\.json$/;
 for (const kind of ["github", "news"] as const) {
@@ -10,7 +10,7 @@ for (const kind of ["github", "news"] as const) {
     await page.route(paperManifest, (route) =>
       unavailable ? route.fulfill({ status: 503, body: "Paper source unavailable" }) : route.continue(),
     );
-    await page.goto(`./#/${kind}`);
+    await page.goto(advancedUrl(`#/${kind}`));
     const label = kind === "github" ? (en ? "Repository library" : "项目库") : en ? "News library" : "新闻库";
     await page
       .locator(".signals-dashboard-tabs")
@@ -70,7 +70,7 @@ for (const kind of ["github", "news"] as const) {
       await route.continue();
     });
     try {
-      await page.goto(`./#/${kind}`);
+      await page.goto(advancedUrl(`#/${kind}`));
       const label =
         kind === "github" ? (en ? "Repository library" : "项目库") : en ? "News library" : "新闻库";
       await page

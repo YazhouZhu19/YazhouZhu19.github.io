@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { parseAnalysisTransport } from "../lib/analysis-transport";
-import { test, expect, openHome } from "./test-support";
+import { test, expect, openHome, advancedUrl } from "./test-support";
 
 // Include Worker requests: page-only observation can miss the expensive source downloads.
 const fullData =
@@ -44,7 +44,7 @@ test("direct analysis starts one bootstrap before React and reuses it when the s
     await route.continue();
   });
   try {
-    await page.goto("./#/analysis?scope=all", { waitUntil: "commit" });
+    await page.goto(advancedUrl("#/analysis?scope=all"), { waitUntil: "commit" });
     await expect.poll(() => requests).toEqual(["/research-monitor/analysis-bootstrap-v2.json"]);
     await expect(panel(page)).toHaveCount(0);
     release();
@@ -57,7 +57,7 @@ test("direct analysis starts one bootstrap before React and reuses it when the s
   }
 });
 
-test("analysis bootstrap and route module start before a slow main stylesheet completes", async ({
+test("analysis bootstrap and route module start before a slow advanced stylesheet completes", async ({
   page,
   context,
 }, info) => {
@@ -65,16 +65,16 @@ test("analysis bootstrap and route module start before a slow main stylesheet co
   const requests: string[] = [];
   context.on("request", (request) => requests.push(new URL(request.url()).pathname));
   let release!: () => void;
-  let mainCssRequests = 0;
+  let advancedCssRequests = 0;
   const blocked = new Promise<void>((resolve) => (release = resolve));
-  await context.route(/\/assets\/main-[^/]+\.css(?:\?|$)/, async (route) => {
-    mainCssRequests++;
+  await context.route(/\/assets\/advanced-[^/]+\.css(?:\?|$)/, async (route) => {
+    advancedCssRequests++;
     await blocked;
     await route.continue();
   });
   try {
-    await page.goto("./#/analysis", { waitUntil: "commit" });
-    await expect.poll(() => mainCssRequests).toBe(1);
+    await page.goto(advancedUrl("#/analysis"), { waitUntil: "commit" });
+    await expect.poll(() => advancedCssRequests).toBe(1);
     await expect
       .poll(() => requests.filter((path) => path === "/research-monitor/analysis-bootstrap-v2.json"))
       .toHaveLength(1);
@@ -90,7 +90,7 @@ test("analysis bootstrap and route module start before a slow main stylesheet co
     expect(requests.filter((path) => path === "/research-monitor/analysis-bootstrap-v2.json")).toHaveLength(
       1,
     );
-    expect(mainCssRequests).toBe(1);
+    expect(advancedCssRequests).toBe(1);
   } finally {
     release();
   }
@@ -122,7 +122,7 @@ test("analysis preload transfers each style once and waits for route CSS before 
     await route.continue();
   });
   try {
-    await page.goto("./#/analysis", { waitUntil: "domcontentloaded" });
+    await page.goto(advancedUrl("#/analysis"), { waitUntil: "domcontentloaded" });
     const analysis = panel(page);
     await expect(
       page.locator(".view-state-loading").getByText(en ? "Loading content" : "正在加载内容", { exact: true }),
@@ -155,7 +155,7 @@ test("reviewed history renders while the published analysis is still downloading
     await route.continue();
   });
   try {
-    await page.goto("./#/analysis");
+    await page.goto(advancedUrl("#/analysis"));
     const history = panel(page).locator(".analysis-history");
     await expect(history.locator("article[data-history-id]")).toHaveCount(3);
     for (const [metric, value] of Object.entries({ topics: "3", works: "14", sufficient: "1", pending: "2" }))
@@ -190,7 +190,7 @@ test("published results preserve counts and evidence without loading the full so
     if (lightData.test(request.url())) analysisRequests.push(request.url());
     if (deferredChunks.test(request.url())) unusedChunks.push(request.url());
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   const analysis = panel(page);
   await expect(analysis.locator(".analysis-history article[data-history-id]")).toHaveCount(3);
   await analysis
@@ -250,7 +250,7 @@ test("the paper-code tool loads its module only when expanded and its sources on
   context.on("request", (request) => {
     if (deferredChunks.test(request.url())) chunks.push(new URL(request.url()).pathname);
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   const tool = panel(page).locator("details.paper-code-links");
   await expect(tool.locator(":scope > summary")).toBeVisible();
   expect(chunks).toEqual([]);
@@ -272,7 +272,7 @@ test("opening an analysis paper loads complete records only on demand", async ({
   context.on("request", (request) => {
     if (fullData.test(request.url())) fullRequests.push(request.url());
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   const analysis = panel(page);
   await analysis
     .getByRole("button", {
@@ -317,7 +317,7 @@ test("an unavailable analysis loader offers explicit reload and recovers the sam
       ? route.fulfill({ status: 503, contentType: "text/plain", body: "Temporarily unavailable" })
       : route.continue();
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   const analysis = panel(page);
   await expect(analysis.locator(".analysis-history article[data-history-id]")).toHaveCount(3);
   const reload = analysis.getByRole("button", { name: en ? "Reload page" : "刷新页面", exact: true });

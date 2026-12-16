@@ -1,4 +1,4 @@
-import { test, expect, openHome, openLibrary, mainView } from "./test-support";
+import { test, expect, openHome, openLibrary, mainView, advancedUrl } from "./test-support";
 
 test("home loads local snapshot and shows metric cards", async ({ page }, testInfo) => {
   const requests: string[] = [];
@@ -85,7 +85,7 @@ test("hash restores search and browser back/forward restores the view", async ({
   context,
 }, testInfo) => {
   const en = testInfo.project.name === "en";
-  await page.goto("./#/papers/library?track=segmentation&days=all&q=Atlas&scope=all");
+  await page.goto(advancedUrl("#/papers/library?track=segmentation&days=all&q=Atlas&scope=all"));
   const search = page.getByRole("textbox", { name: en ? "Search papers" : "搜索论文", exact: true });
   await expect(search).toHaveValue("Atlas");
   await expect(page.locator(".paper-row")).toHaveCount(1);

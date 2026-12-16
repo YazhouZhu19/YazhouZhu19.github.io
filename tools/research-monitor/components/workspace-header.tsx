@@ -30,24 +30,30 @@ export function WorkspaceTopbar({
         <strong>{ui(current.label, current.en)}</strong>
       </div>
       <div className="account-controls">
-        <nav className="language-switch" aria-label={locale === "en" ? "Language" : "界面语言"}>
-          <a
-            href={languageHref("/research-monitor/", hash)}
-            hrefLang="zh-CN"
-            lang="zh-CN"
-            aria-current={locale === "zh" ? "page" : undefined}
-          >
-            中文
-          </a>
-          <a
-            href={languageHref("/research-monitor/en/", hash)}
-            hrefLang="en"
-            lang="en"
-            aria-current={locale === "en" ? "page" : undefined}
-          >
-            EN
-          </a>
-        </nav>
+        {import.meta.env.MODE === "fixtures" ? (
+          <nav className="language-switch" aria-label={locale === "en" ? "Language" : "界面语言"}>
+            <a
+              href={languageHref("/research-monitor/?workspace=advanced", hash)}
+              hrefLang="zh-CN"
+              lang="zh-CN"
+              aria-current={locale === "zh" ? "page" : undefined}
+            >
+              中文
+            </a>
+            <a
+              href={languageHref("/research-monitor/en/?workspace=advanced", hash)}
+              hrefLang="en"
+              lang="en"
+              aria-current={locale === "en" ? "page" : undefined}
+            >
+              EN
+            </a>
+          </nav>
+        ) : (
+          <nav className="language-switch" aria-label="Workspace">
+            <a href={import.meta.env.BASE_URL}>Imaging Folio</a>
+          </nav>
+        )}
         {accountControl}
       </div>
     </header>
