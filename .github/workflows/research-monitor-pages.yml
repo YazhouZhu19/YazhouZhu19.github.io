@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - 'tools/research-monitor/**'
-      - '!tools/research-monitor/data/**'
       - '.github/workflows/research-monitor-pages.yml'
       - 'index.html'
       - 'stylesheet.css'
@@ -28,6 +27,29 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check out the frozen public compatibility files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: YazhouZhu19/imaging-folio-data
+          ref: 41ede585e2641db2b2667170f9e2be89478a1fa9
+          persist-credentials: false
+          path: .archive
+          sparse-checkout: |
+            compatibility/research-monitor/data
+            scripts
+      - name: Restore old URLs from the immutable archive
+        run: |
+          test ! -e research-monitor/data
+          mkdir -p research-monitor
+          mv .archive/compatibility/research-monitor/data research-monitor/data
+      - name: Read one retained edition for the offline fallback
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: YazhouZhu19/imaging-folio-data
+          ref: main
+          path: .edition
+          persist-credentials: false
+          sparse-checkout: published/data/folio-abstracts
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version: '22'
@@ -36,11 +58,13 @@ jobs:
       - name: Build web artifact with frozen compatibility URLs
         working-directory: tools/research-monitor
         env:
-          VITE_MONITOR_DATA_BASE_URL: https://yazhouzhu19.github.io/oevryn-data/
+          VITE_MONITOR_DATA_BASE_URL: https://yazhouzhu19.github.io/imaging-folio-data/
+          MONITOR_REQUIRE_LEGACY: '1'
+          MONITOR_WEB_DATA_DIR: ${{ github.workspace }}/.edition/published
           MONITOR_SOURCE_REVISION: ${{ github.sha }}
         run: |
           npm ci
-          npm run build
+          npm run build:web
           node --import tsx scripts/assemble-site.ts
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - id: upload
@@ -48,21 +72,12 @@ jobs:
         with:
           path: tools/research-monitor/.site-publication
           include-hidden-files: true # Keep the generated .nojekyll marker in the Pages archive.
-      - name: Check out the shared Pages artifact check
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: YazhouZhu19/oevryn-data
-          ref: ed05ee4a6cf9cd2a0d470c7ac264b1930464db31
-          path: .pages-tools
-          sparse-checkout: /scripts/wait-pages-artifact.py
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - name: Wait for uploaded Pages artifact visibility
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
           PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
-        run: python3 .pages-tools/scripts/wait-pages-artifact.py
+        run: python3 .archive/scripts/wait-pages-artifact.py
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Verify public web revision
@@ -74,7 +89,7 @@ jobs:
           for attempt in range(12):
               try:
                   value=json.load(urllib.request.urlopen('https://yazhouzhu19.github.io/research-monitor/deployment.json?verify='+str(time.time_ns()),timeout=20))
-                  if value.get('sourceRevision') == os.environ['EXPECTED'] and value.get('role') == 'web':
+                  if value.get('sourceRevision') == os.environ['EXPECTED'] and value.get('role') == 'web' and value.get('dataBaseUrl') == 'https://yazhouzhu19.github.io/imaging-folio-data/':
                       print('Verified public web revision');break
               except Exception:
                   pass

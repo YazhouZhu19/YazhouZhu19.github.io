@@ -1,21 +1,12 @@
-# OEVRYN Engine
+# Imaging Folio
 
-**Research Intelligence for Medical Image Analysis**
-
-汇聚研究证据，洞察医学影像前沿。
-
-OEVRYN helps medical image analysis researchers compare attention across papers, repositories and news, then check which smaller topics have documented research histories. Its paper dashboard covers 10 medical imaging research interests, including organ/lesion segmentation, human-in-the-loop clinical diagnosis, detection, reconstruction, registration, radiomics, prognosis, image–language understanding, intervention, and foundation models. The filter is named **感兴趣方向 / Research interests**. See [INTERESTS.md](INTERESTS.md) for the bilingual scope and design sources.
-
-The primary workspace includes **论文洞察 / Paper insights**, **开源洞察 / Open-source insights**, **前沿动态 / Frontier updates**, **分析 / Analysis**, and **PI / Teams**. The paper dashboard is the default view, with internal Overview, Paper library and Reading leads views. It retains the original metrics, direction and date distributions, publication status, task–modality matrix, methods, team matches and source health. Chart drill-through opens the integrated paper library and returns to its originating view with the dashboard filters preserved. The full archive, original abstracts, reading notes and source provenance remain available. Each additional-source dashboard combines aggregate statistics with its searchable repository/news library; scoped charts drill into the exact records counted. Saved papers and source diagnostics remain auxiliary entrances.
+Medical image analysis papers, open-source projects, news and rule-based evidence reviews. Both [public](https://yazhouzhu19.github.io/research-monitor/) and [English](https://yazhouzhu19.github.io/research-monitor/en/) entry points load the same edition.
 
 [Analysis](docs/integrated-analysis.md) uses deterministic rules without a language model. It ranks mainstream directions across three sources, shows problems, techniques and applications, and compares two consecutive 90-day periods. The niche view separates a library-wide shortlist from [reviewed histories](docs/longitudinal-analysis.md) with dated paper, dataset and repository evidence. TF-IDF and BM25 suggestions are leads for review. Team outlook offers a separate AI workflow for a selected public author or user-confirmed name/ORCID watchlist. See [FORESIGHT.md](FORESIGHT.md) for AI models, evidence selection, inference limits and the retained legacy diagnostics.
 
-- Chinese: https://yazhouzhu19.github.io/research-monitor/
-- English: https://yazhouzhu19.github.io/research-monitor/en/
-
 ## Operation
 
-GitHub Pages serves this Vite/React static application. The repository workflow `.github/workflows/research-monitor-sync.yml` collects public metadata directly from Europe PMC, arXiv, and medRxiv at minute 23 of each hour, then builds and publishes the snapshot. Scheduling and source indexing can be delayed; the dashboard shows source-specific status and last successful fetch times. It is periodic monitoring, not a guarantee of instantaneous or exhaustive coverage.
+The [data repository](https://github.com/YazhouZhu19/imaging-folio-data) owns collection, source history, verification, analysis and publication. This repository builds the web client and packages a verified fallback. See [release boundaries and local testing](docs/independent-publication.md) for the current process.
 
 The collector and macro dashboard use deterministic keyword classification and statistics. Collection, browsing and the default local AI option require no AI API key, login service or paid backend. Optional AI analysis runs only after the reader clicks Analyze; it does not change source collection or the archive. The previous daily Codex check is not used. GitHub Actions and source API availability remain subject to their provider limits.
 
@@ -56,15 +47,12 @@ Requires Node.js 22.13 or later.
 ```sh
 npm ci
 npm run dev
-npm test
-npm run collect
-npm run collect:signals
 npm run build
 npm run measure
 npm run preview
 ```
 
-Use `npm run build` followed by `npm run preview` to inspect complete local source data through the production manifests and lazy loaders. The Vite development server alone does not generate the public data transports. Signal source archives may be legacy flat files or verified source manifests with content-addressed shards; Node tools should use `scripts/signal-archive.ts`. See [SIGNALS.md](SIGNALS.md#source-archive-storage-and-local-tools) for validation, migration and backup commands.
+The default build reads one released edition. Use `MONITOR_WEB_DATA_DIR` to build from a local copy of the independent repository's `published/` directory. The full test suite uses pinned fixtures as described in the release guide.
 
 ### Resource budgets (Task P0.1)
 
@@ -85,7 +73,7 @@ The measured baseline on **2026-10-21 (Asia/Shanghai)** uses source revision `1a
 
 Gzip uses level 9 independently for each resource, so it differs slightly from Vite's default compression estimate. These are transfer-size estimates, not browser timings; HTML, images, request headers and external requests are excluded. Initial limits allow 2% for code and 5% for growing data, rounded up to 1 KiB; individual paper files keep the existing 4 MiB cap. They guard against regressions rather than asserting the current payload is acceptable. Tighten the reviewed limits after optimization; builds never rewrite them automatically.
 
-`data/papers.json` is the persistent snapshot manifest. Its metadata and content-addressed `data/papers/<sha256>.json` shards preserve the complete paper library, with each file limited to 4 MiB. The collector reads legacy single-file snapshots too, and writes the sharded format atomically without dropping history. Do not replace the snapshot with an empty seed. The build produces `dist/data/public-papers-v2.json` with a shared query-URL dictionary, reducing repeated provenance strings without removing any records or fields. If the dictionary exceeds the manifest budget, this endpoint falls back to the supported v1 representation. The original `dist/data/papers.json` and its shards remain available for cached v1 clients. Node and Python build checks verify complete decoded equality against the source archive; the workflow publishes `dist/` into `/research-monitor/` and validates both endpoints. Both locale entry HTML files are built explicitly. Do not commit `node_modules`, private backups, credentials, or `.test-build`.
+In the independent data repository, `tools/research-monitor/data/papers.json` is the persistent snapshot manifest. Its metadata and content-addressed `data/papers/<sha256>.json` shards preserve the complete paper library, with each file limited to 4 MiB. The collector reads legacy single-file snapshots too, and writes the sharded format atomically without dropping history. Do not replace the snapshot with an empty seed. The build produces `dist/data/public-papers-v2.json` with a shared query-URL dictionary, reducing repeated provenance strings without removing any records or fields. If the dictionary exceeds the manifest budget, this endpoint falls back to the supported v1 representation. The original `dist/data/papers.json` and its shards remain available for cached v1 clients. Node and Python build checks verify complete decoded equality against the source archive; the workflow publishes `dist/` into `/research-monitor/` and validates both endpoints. Both locale entry HTML files are built explicitly. Do not commit `node_modules`, private backups, credentials, or `.test-build`.
 
 New archive and public snapshots group records by publication month, then sort IDs within each bucket before splitting at the 4 MiB limit. Manifest descriptors include `bucket` (`YYYY-MM`, or `YYYY-MM.part-N` for a split month). Missing, invalid and future dates use `undated`; future means later than the snapshot's `collectedAt`, so rebuilding the same snapshot never depends on the build clock. Writers also accept an explicit `asOf` for controlled migrations and tests. If no snapshot time is available, records remain in `undated`. After decoding, bucketed snapshots restore publication-date descending / ID order; legacy manifests without buckets retain their wire order.
 
