@@ -93,36 +93,62 @@ def bootstrap(values, seed=42, clusters=None):
     return {"mean": float(a.mean()), "ci95": np.quantile(b, [.025, .975]).tolist(), "n": len(a), "independentGroups": group_count}
 
 
-def niche_gate(members, features, total):
+def passes_gates(candidate, omit=None):
+    # A link is required only when both evidence sources are being evaluated.
+    linked = omit in ("data", "code") or candidate.get("linkedCode", True)
+    return linked and all(passed for gate, passed in candidate["gates"].items() if gate != omit)
+
+
+def niche_gate(members, features, total, problem=None):
     f = [features[i] for i in members]
     dates = sorted(p["date"] for p in f)
     def days(a, b):
         return int((np.datetime64(b) - np.datetime64(a)) / np.timedelta64(1, "D"))
+    # The frozen 2026-11-16 export only has a per-paper boolean and independent gates.
+    legacy = "logicProblems" not in f[0]
+    if legacy:
+        logic = sum(p["logic"] for p in f)
+    else:
+        counts = collections.Counter(key for p in f for key in set(p["logicProblems"]))
+        # Learned clusters have no prescribed problem, so require a shared one.
+        logic = counts[problem] if problem is not None else max(counts.values(), default=0)
+
     ds = collections.defaultdict(list)
     for p in f:
         for key in p["data"]:
-            ds[key].append(p["date"])
-    data_span = max([0] + [days(min(v), max(v)) for v in ds.values()])
+            ds[key].append(p)
+    # Rank sustained resources with a paper linking qualifying code ahead of longer disjoint spans.
+    resources = []
+    for refs in ds.values():
+        published = [p["date"] for p in refs]
+        span = days(min(published), max(published))
+        resources.append((not legacy and span >= 365 and any(p["code"] for p in refs), span))
+    linked, data_span = max(resources, default=(False, 0))
+    codes = sorted({c for p in f for c in p["code"]})
     gates = {"history": len(f) >= 3 and days(dates[0], dates[-1]) >= 730 and len({d[:4] for d in dates}) >= 3,
-             "logic": sum(p["logic"] for p in f) >= 2,
-             "data": any(p["hasDataSentence"] for p in f) and data_span >= 365,
-             "code": any(p["code"] for p in f)}
-    return {"count": len(f), "share": len(f) / total, "spanDays": days(dates[0], dates[-1]),
-            "years": sorted({d[:4] for d in dates}), "dataSpanDays": data_span,
-            "logicPapers": sum(p["logic"] for p in f), "codeIds": sorted({c for p in f for c in p["code"]}),
-            "gates": gates, "ready": all(gates.values()), "paperIds": [p["id"] for p in f]}
+             "logic": logic >= 2,
+             "data": data_span >= 365 and (not legacy or any(p["hasDataSentence"] for p in f)),
+             "code": bool(codes)}
+    candidate = {"count": len(f), "share": len(f) / total, "spanDays": days(dates[0], dates[-1]),
+                 "years": sorted({d[:4] for d in dates}), "dataSpanDays": data_span,
+                 "logicPapers": logic, "codeIds": codes, "gates": gates, "paperIds": [p["id"] for p in f]}
+    if not legacy:
+        candidate["linkedCode"] = linked
+    candidate["ready"] = passes_gates(candidate)
+    return candidate
 
 
 def summarize_niches(groups, features, label):
     candidates = []
     for key, members in groups.items():
         if members and len(members) / len(features) < .1:
-            candidates.append({"id": str(key), **niche_gate(members, features, len(features))})
+            problem = key.split(":")[1] if label == "rules" else None
+            candidates.append({"id": str(key), **niche_gate(members, features, len(features), problem)})
     names = ["history", "logic", "data", "code"]
     return {"method": label, "candidateCount": len(candidates),
             "passEach": {g: sum(c["gates"][g] for c in candidates) for g in names},
             "passAll": sum(c["ready"] for c in candidates),
-            "leaveOneGateOut": {g: sum(all(c["gates"][h] for h in names if h != g) for c in candidates) for g in names},
+            "leaveOneGateOut": {g: sum(passes_gates(c, g) for c in candidates) for g in names},
             "candidates": candidates}
 
 

@@ -968,6 +968,9 @@ export function ResearchSignalsView({
             `${fieldId}-relevance-hint`,
           )}
         </div>
+        <button type="button" className="foresight-button" onClick={reset}>
+          {t("重置", "Reset")}
+        </button>
         {view === "overview" && !recordsLoaded && dateRange !== "all" && (
           <button
             type="button"
@@ -983,9 +986,6 @@ export function ResearchSignalsView({
               : t("比较相邻时间窗", "Compare adjacent windows")}
           </button>
         )}
-        <button type="button" className="foresight-button" onClick={reset}>
-          {t("重置", "Reset")}
-        </button>
       </div>
       {kind === "github" && (recordsLoaded || manifest?.overview.github.quality) && (
         <GitHubQualityControl

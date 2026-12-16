@@ -11,15 +11,15 @@
     <style>
       :root {
         color-scheme: light;
-        --bg: #f3f6f7;
+        --bg: #f9f9f8;
         --paper: #fff;
-        --ink: #1c3440;
-        --muted: #526b77;
-        --line: #d9e4e8;
-        --brand: #087b69;
-        --soft: #e8f4ef;
+        --ink: #21201c;
+        --muted: #63635e;
+        --line: #dad9d6;
+        --brand: #2c5d48;
+        --soft: #eef3ef;
         --warning: #80561d;
-        --warn-bg: #fff5e5;
+        --warn-bg: #fcf8ef;
       }
       * {
         box-sizing: border-box;
@@ -29,12 +29,14 @@
         background: var(--bg);
         color: var(--ink);
         font:
-          15px/1.65 -apple-system,
-          BlinkMacSystemFont,
-          "Segoe UI",
-          "PingFang SC",
-          "Microsoft YaHei",
-          sans-serif;
+          15px/1.65 Georgia,
+          "Times New Roman",
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "Source Han Serif SC",
+          STSong,
+          SimSun,
+          serif;
       }
       button,
       input,
@@ -58,7 +60,6 @@
       }
       button {
         border: 1px solid var(--line);
-        border-radius: 9px;
         padding: 10px 16px;
         background: var(--paper);
         color: var(--ink);
@@ -153,7 +154,6 @@
       .metric {
         background: var(--paper);
         border: 1px solid var(--line);
-        border-radius: 12px;
         padding: 18px 20px;
       }
       .metric strong {
@@ -168,7 +168,6 @@
       .note {
         background: var(--soft);
         padding: 15px 18px;
-        border-radius: 10px;
         color: var(--ink);
         margin: 16px 0;
       }
@@ -201,7 +200,6 @@
         width: 100%;
         padding: 10px 12px;
         border: 1px solid var(--line);
-        border-radius: 8px;
         background: var(--paper);
         color: var(--ink);
       }
@@ -213,7 +211,6 @@
       select {
         padding: 10px;
         border: 1px solid var(--line);
-        border-radius: 8px;
         background: var(--paper);
         color: var(--ink);
       }
@@ -224,8 +221,30 @@
       .card {
         background: var(--paper);
         border: 1px solid var(--line);
-        border-radius: 14px;
         padding: 25px;
+      }
+      .periods {
+        border-top: 1px solid var(--line);
+        margin-top: 18px;
+        padding-top: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .periods h4 {
+        margin: 0 0 8px;
+        color: var(--muted);
+      }
+      .periods div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        font-size: 14px;
+        padding: 2px 0;
+      }
+      .periods strong {
+        color: var(--brand);
+      }
+      .periods span:last-child {
+        margin-left: auto;
       }
       .card-head {
         display: flex;
@@ -236,7 +255,6 @@
       .badge {
         display: inline-block;
         padding: 4px 10px;
-        border-radius: 6px;
         white-space: nowrap;
         background: var(--soft);
         color: var(--brand);
@@ -275,7 +293,6 @@
       }
       .track {
         height: 6px;
-        border-radius: 3px;
         background: var(--bg);
         margin-top: 8px;
         overflow: hidden;
@@ -371,7 +388,6 @@
       .history-checks li {
         padding: 12px 14px;
         border: 1px solid var(--line);
-        border-radius: 8px;
         overflow-wrap: anywhere;
       }
       .history-checks strong {
@@ -423,6 +439,8 @@
         margin-top: 20px;
       }
       #history-update a {
+        display: inline-block;
+        margin-right: 14px;
         font-weight: 600;
       }
       #lexical-section {
@@ -488,7 +506,6 @@
       .empty {
         padding: 24px;
         border: 1px dashed var(--line);
-        border-radius: 12px;
         color: var(--muted);
       }
       .more {
@@ -512,7 +529,6 @@
         background: var(--paper);
         border: 1px solid var(--line);
         padding: 3px 8px;
-        border-radius: 6px;
       }
       #runtime-error {
         margin: 20px;
@@ -621,7 +637,8 @@
         <p><a href="#paper-code-section" id="open-links">查看论文与代码关联 →</a></p>
         <div class="note" id="history-update" hidden>
           <span id="history-update-text"></span>
-          <a href="#history-section" id="open-history">查看多年积累与证据 →</a>
+          <a href="#history-section" id="open-history">核对专题证据 →</a>
+          <a href="#lexical-section" id="open-trail" hidden></a>
         </div>
       </div>
       <nav class="tabs" aria-label="分析类别">
@@ -635,6 +652,7 @@
         <h2>目前，研究关注主要集中在哪里？</h2>
         <p class="subtle" id="window-label"></p>
         <div class="metrics" id="metrics"></div>
+        <p class="subtle" id="period-label"></p>
         <div class="note">
           集中度 =（论文内占比 + 开源内占比 + 动态内占比）÷
           3。三个来源等权，避免某一来源的记录量主导排名。方向允许重叠，结果表示库内关注度，不是全领域的人力或资金规模。
@@ -687,6 +705,12 @@
           </p>
           <div class="metrics" id="niche-metrics"></div>
           <div class="note warning" id="niche-notice"></div>
+          <div class="toolbar">
+            <label><input type="checkbox" id="trail-only" />仅看多年论文与研究逻辑达标的组合</label>
+            <span class="subtle"
+              >至少 3 篇论文，覆盖 3 个年份并跨 730 天，其中至少 2 篇具备问题、方法、验证和结果线索。</span
+            >
+          </div>
           <p class="hidden-status" id="niche-count" role="status"></p>
           <div class="cards" id="niche-cards"></div>
           <button type="button" class="more" id="load-more">再显示 12 个主题</button>
@@ -761,7 +785,7 @@
           </li>
           <li>
             词法初筛 · 数据与代码：同一数据链接跨至少 365
-            天出现在论文开放表述中；代码须与论文明确关联、仓库创建满两年、近一年有提交且未归档。这组初筛条件不等同于上方专题补证的版本和提交历史核查。
+            天出现在论文开放表述中。至少一篇引用该数据的论文须明确关联一个创建满两年、近一年有推送且未归档的代码仓库。专题补证另行核查数据版本和提交历史。
           </li>
           <li>
             关联动态是补充线索，不是独立科学验证。来源事实核查不等于下载数据并复现实验；资源可访问性、算法有效性和持续维护仍需分别验证。
@@ -842,12 +866,13 @@
               : '<p class="subtle">当前资料中未找到符合条件的依据。</p>';
           const metric = (value, label) =>
             '<div class="metric"><strong>' + num(value) + "</strong><span>" + esc(label) + "</span></div>";
+          const time = (stamp) => String(stamp).slice(0, 16).replace("T", " ");
           $("snapshot-meta").textContent =
-            "论文采集：" +
-            payload.collectedAt +
-            " · 来源采集：" +
-            payload.signalsGeneratedAt +
-            " · 分析截止：" +
+            "论文采集 " +
+            time(payload.collectedAt) +
+            " · 开源与动态采集 " +
+            time(payload.signalsGeneratedAt) +
+            " · 分析截止 " +
             d.asOf +
             "（均为 UTC）";
           $("window-label").textContent =
@@ -856,6 +881,45 @@
             metric(d.totals.paper, "独立论文") +
             metric(d.totals.github, "活跃开源仓库") +
             metric(d.totals.news, "动态原文组");
+          const bounds = payload.bounds;
+          if (bounds) {
+            const incomplete = payload.sourceStates.filter((s) => s.status !== "ok").length;
+            $("period-label").textContent =
+              "前 90 天 " +
+              bounds.previousStart +
+              " 至 " +
+              bounds.previousEnd +
+              " · 近 90 天 " +
+              bounds.recentStart +
+              " 至 " +
+              bounds.recentEnd +
+              "（UTC）。按各期同类来源计算占比，开源按最后推送日归组。任一期少于 30 条时省略差值。" +
+              (payload.paperStatus === "partial" ? "论文采集不完整。" : "") +
+              (incomplete ? "开源和动态有 " + incomplete + " 个来源未完整采集，可能影响对比。" : "");
+          }
+          function periodRows(x) {
+            const rows = payload.comparisons?.[x.id];
+            if (!rows) return "";
+            return (
+              '<section class="periods"><h4>来源占比 · 前 90 天 → 近 90 天</h4>' +
+              rows
+                .map(
+                  (row) =>
+                    "<div><strong>" +
+                    names[row.kind] +
+                    "</strong><span>" +
+                    esc(row.previous) +
+                    "</span><span>→ " +
+                    esc(row.recent) +
+                    "</span><span>" +
+                    esc(row.change) +
+                    (row.change === "—" ? "" : " 个百分点") +
+                    "</span></div>",
+                )
+                .join("") +
+              "</section>"
+            );
+          }
           function directionCard(x) {
             return (
               '<article class="card"><header class="card-head"><h3>' +
@@ -881,7 +945,9 @@
                     '%"></div></div></div>',
                 )
                 .join("") +
-              '</div><div class="facets">' +
+              "</div>" +
+              periodRows(x) +
+              '<div class="facets">' +
               [
                 ["problems", "主要问题"],
                 ["methods", "技术手段"],
@@ -1155,13 +1221,14 @@
           $("lexical-summary").textContent = "词法初筛 · " + d.niches.length + " 个全库主题组合（单独统计）";
           if (historyDirections.length) {
             $("history-update-text").textContent =
-              "本次新增 " +
+              history.asOf +
+              " 已核查 " +
               historyDirections.length +
-              " 个多年积累专题核查，其中 " +
+              " 个专题，其中 " +
               historyReady +
               " 个达到证据充分门槛。 ";
             $("history-description").textContent =
-              "本轮定向补充 " +
+              "专题库保留 " +
               historyDirections.length +
               " 个专题的历史证据。补证前论文库 " +
               num(history.basePaperCount) +
@@ -1209,6 +1276,22 @@
             setTab("niche");
             $("history-section").scrollIntoView({ behavior: "smooth", block: "start" });
           });
+          const paperTrail = new Set(payload.paperTrail ?? []);
+          $("trail-only").parentElement?.toggleAttribute("hidden", !payload.paperTrail);
+          if (payload.paperTrail) {
+            $("open-trail").hidden = false;
+            $("open-trail").textContent = "全库有 " + paperTrail.size + " 个组合达到多年论文与研究逻辑门槛 →";
+            $("open-trail").addEventListener("click", (event) => {
+              event.preventDefault();
+              setTab("niche");
+              $("trail-only").checked = true;
+              $("lexical-section").open = true;
+              limit = 12;
+              renderNiches();
+              $("lexical-summary").focus();
+              $("lexical-section").scrollIntoView({ block: "start" });
+            });
+          }
           function renderNiches() {
             renderHistory();
             const query = $("niche-search").value.trim().toLowerCase();
@@ -1216,7 +1299,16 @@
               (n) =>
                 ($("niche-status").value === "all" ||
                   ($("niche-status").value === "sufficient" ? isSufficient(n) : !isSufficient(n))) &&
-                (!query || (n.label.zh + " " + n.label.en).toLowerCase().includes(query)),
+                (!$("trail-only").checked || paperTrail.has(n.id)) &&
+                (!query ||
+                  [
+                    n.label.zh,
+                    n.label.en,
+                    ...[...n.evidence, ...n.data, ...n.code, ...n.news].map((e) => e.title),
+                  ]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(query)),
             );
             const mode = $("niche-sort").value;
             if (mode === "span") list.sort((a, b) => b.spanDays - a.spanDays || a.id.localeCompare(b.id));
@@ -1238,7 +1330,7 @@
           $("main-tab").addEventListener("click", () => setTab("main"));
           $("niche-tab").addEventListener("click", () => setTab("niche"));
           $("main-only").addEventListener("change", renderMain);
-          for (const id of ["niche-search", "niche-status", "niche-sort"])
+          for (const id of ["niche-search", "niche-status", "niche-sort", "trail-only"])
             $(id).addEventListener(id === "niche-search" ? "input" : "change", () => {
               limit = 12;
               renderNiches();

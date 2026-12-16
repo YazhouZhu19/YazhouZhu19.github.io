@@ -1,3 +1,4 @@
+import { inputSnapshotDay } from "./analysis-date";
 import { writeFile } from "node:fs/promises";
 import { readSnapshotFile } from "./snapshot-files";
 import { analyzeResearch } from "../lib/integrated-analysis";
@@ -9,7 +10,7 @@ const start = performance.now();
 const result = analyzeResearch({
   papers: data.papers as Paper[],
   signals: signals.records,
-  asOf: "2026-11-16",
+  asOf: inputSnapshotDay(data.collectedAt, signals.generatedAt),
 });
 const report = {
   version: result.version,
@@ -20,6 +21,7 @@ const report = {
   signalsGeneratedAt: signals.generatedAt,
   elapsedMs: Math.round(performance.now() - start),
   totals: result.totals,
+  comparison: result.comparison,
   excluded: result.excluded,
   duplicates: result.duplicates,
   unmatched: result.unmatched,

@@ -101,7 +101,18 @@ test("Analysis replaces outlook navigation and legacy bookmarks open both native
   await expect(run).toBeEnabled();
   await run.click();
   await expect(panel.locator(".integrated-directions article")).toHaveCount(7);
+  const periods = panel.locator(".integrated-periods");
+  await expect(periods).toHaveCount(7);
+  await expect(periods.first().getByRole("heading")).toBeVisible();
+  await expect(periods.first().locator("p")).toHaveCount(3);
+  await expect(periods.first()).toContainText("→");
   await category(panel, en, true).click();
+  await panel.locator('button[aria-controls="integrated-lexical"]').click();
+  await expect(panel.locator(".integrated-lexical > summary")).toBeFocused();
+  const filter = panel.locator('.integrated-lexical input[type="checkbox"]');
+  await expect(filter).toBeChecked();
+  await filter.uncheck();
+  await expect(filter).not.toBeChecked();
   await expect(panel.locator(".analysis-history article[data-history-id]")).toHaveCount(3);
 
   await page.goto("./#/outlook?scope=all");

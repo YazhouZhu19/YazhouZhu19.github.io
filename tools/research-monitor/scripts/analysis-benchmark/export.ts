@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { readSnapshotFile } from "../snapshot-files";
-import { analyzeResearch, ANALYSIS_TAXONOMY as T } from "../../lib/integrated-analysis";
+import {
+  analyzeResearch,
+  ANALYSIS_TAXONOMY as T,
+  extractPaperEvidence,
+  isMaintainedRepository,
+} from "../../lib/integrated-analysis";
 import { groupWorks } from "../../lib/paper-works";
 import { paperScope } from "../../lib/paper-scope";
 import { readSignalArchiveFile } from "../signal-archive";
 import type { Paper } from "../../lib/types";
 
-// A separate audit implementation, reconciled against the production output below.
+// Share paper-level evidence rules, then audit corpus and niche aggregation independently.
 const protocol = JSON.parse(await readFile("eval/analysis-benchmark/protocol.json", "utf8"));
 const asOf: string = protocol.asOf;
 const snapshot = await readSnapshotFile("data/papers.json");
@@ -42,11 +47,6 @@ const repoKey = (v: string) =>
     .toLowerCase() ?? "";
 const links = (v: string) =>
   v.match(/https?:\/\/[^\s<>"']+/g)?.map((s) => s.replace(/[.,;:)\]}]+$/, "")) ?? [];
-const parts = (v: string) =>
-  v
-    .replace(/<[^>]*>/g, " ")
-    .split(/(?<=[.!?。！？])\s+(?=[A-Z\p{Script=Han}])|(?<=[。！？])\s*/u)
-    .filter(Boolean);
 const keys = (urls: string[]) =>
   urls.flatMap((u) => {
     const k = urlKey(u);
@@ -139,54 +139,33 @@ const counts = Object.fromEntries(
 );
 assert.deepEqual(counts, baseline.totals);
 assert.equal(papers.length, baseline.historyTotal);
-const codeByKey = new Map<string, string[]>();
-for (const s of signals)
-  if (
-    s.kind === "github" &&
-    !s.archived &&
-    valid(s.publishedAt) &&
-    Date.parse(asOf) - Date.parse(s.publishedAt) >= 730 * 86400000 &&
-    valid(s.pushedAt) &&
-    Date.parse(asOf) - Date.parse(s.pushedAt) <= 365 * 86400000
-  )
-    for (const key of [`repo:${repoKey(s.url)}`, ...keys(s.relatedUrls)]) {
-      const a = codeByKey.get(key) ?? [];
-      a.push(s.id);
-      codeByKey.set(key, a);
-    }
-const knownData =
-  /^(?:zenodo\.org|figshare\.com|openneuro\.org|physionet\.org|kaggle\.com|grand-challenge\.org)\//i;
+const codeByKey = new Map<string, { id: string; repo: string }[]>();
+for (const s of signals) {
+  if (!isMaintainedRepository(s, asOf)) continue;
+  const repo = repoKey(s.url);
+  for (const key of [`repo:${repo}`, ...keys(s.relatedUrls)]) {
+    const a = codeByKey.get(key) ?? [];
+    a.push({ id: s.id, repo });
+    codeByKey.set(key, a);
+  }
+}
 const features = papers.map((p, i) => {
-  const body = p.originalAbstract || p.abstract;
   const text = corpus[i].text;
-  const affirmative = parts(body)
-    .filter(
-      (s) =>
-        !/\b(?:not|no|never|without|cannot|lack|will|plan|aims?)\b|未进行|未验证|没有|计划|旨在/iu.test(s),
-    )
-    .join(" ");
-  const logic =
-    T.problems.some((r) => r.pattern.test(body)) &&
-    T.methods.some((r) => r.pattern.test(affirmative)) &&
-    /\b(?:evaluat\w*|experiment\w*|validation|benchmark\w*)\b|实验|验证|评估/iu.test(affirmative) &&
-    /\b(?:results|achiev\w*|dice|auc|accuracy)\b|结果|准确率/iu.test(affirmative);
-  const sentence = parts(body).find(
-    (s) =>
-      !/\b(?:not|no|unavailable|will|plan|future)\b|不公开|未开放|将开放/iu.test(s) &&
-      (links(s).some((u) => knownData.test(urlKey(u))) ||
-        (/\b(?:data|dataset)\w*\b.{0,100}\b(?:available|released|accessible)\b/iu.test(s) &&
-          links(s).length > 0)),
+  const { logicProblems, data, repositories, dataOnly } = extractPaperEvidence(
+    p.originalAbstract || p.abstract,
   );
-  const all = sentence ? links(sentence) : [];
-  const known = all.filter((u) => knownData.test(urlKey(u)));
-  const data = (known.length ? known : all.length === 1 ? all : []).map(urlKey);
+  // Keep the original retrieval corpus and split keys independent of the stricter evidence rules.
+  const paperKeys = [
+    ...corpus[i].keys.filter((k) => !k.startsWith("repo:")),
+    ...repositories.map((repo) => `repo:${repo}`),
+  ];
+  const matches = paperKeys.flatMap((key) => codeByKey.get(key) ?? []);
   return {
     id: p.id,
     date: p.publishedAt.slice(0, 10),
-    logic,
-    data,
-    hasDataSentence: !!sentence,
-    code: [...new Set(corpus[i].keys.flatMap((k) => codeByKey.get(k) ?? []))],
+    logicProblems,
+    data: [...new Set(data.map(({ link }) => urlKey(link)))],
+    code: [...new Set(matches.filter(({ repo }) => !dataOnly.has(repo)).map(({ id }) => id))],
     niches: T.directions
       .filter((d) => d.pattern.test(text))
       .flatMap((d) =>
@@ -201,22 +180,28 @@ const features = papers.map((p, i) => {
 for (const n of baseline.niches) {
   const f = features.filter((p) => p.niches.includes(n.id));
   assert.equal(f.length, n.count);
-  assert.equal(f.filter((p) => p.logic).length, n.logicPapers);
-  const ds = new Map<string, string[]>();
+  const problem = n.id.split(":")[1];
+  assert.equal(f.filter((p) => p.logicProblems.includes(problem)).length, n.logicPapers, n.id);
+  const ds = new Map<string, typeof f>();
   for (const p of f)
     for (const d of p.data) {
       const a = ds.get(d) ?? [];
-      a.push(p.date);
+      a.push(p);
       ds.set(d, a);
     }
-  const span = Math.max(
-    0,
-    ...[...ds.values()].map((d) => (Date.parse(d.sort().at(-1)!) - Date.parse(d[0])) / 86400000),
-  );
-  assert.equal(span, n.dataSpanDays);
+  const spans = [...ds.values()].map((references) => {
+    const dates = references.map((p) => p.date).sort();
+    const span = (Date.parse(dates.at(-1)!) - Date.parse(dates[0])) / 86400000;
+    return { span, linked: span >= 365 && references.some((p) => p.code.length) };
+  });
+  const linked = spans.filter((s) => s.linked);
+  const best = Math.max(0, ...(linked.length ? linked : spans).map((s) => s.span));
+  assert.equal(best, n.dataSpanDays, n.id);
+  assert.equal(ds.size > 0, !!n.data.length, n.id);
   assert.equal(
     f.some((p) => p.code.length),
     !!n.code.length,
+    n.id,
   );
 }
 const maskIdentifiers = (s: string) =>
@@ -277,7 +262,7 @@ await writeFile(
   }),
 );
 await writeFile(
-  "eval/analysis-benchmark/manifest.json",
+  process.argv[3] ?? "eval/analysis-benchmark/manifest.json",
   JSON.stringify(
     {
       ...metadata,

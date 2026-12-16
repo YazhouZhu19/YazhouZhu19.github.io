@@ -215,3 +215,31 @@ test("missing evidence retains a niche as pending and does not change its observ
   assert.ok(missing.gaps.length > 0);
   assert.ok(run(corpus(), []).niches.every((n) => n.evidenceStatus === (n.ready ? "sufficient" : "pending")));
 });
+
+test("two complete UTC periods use publication or last push, deduplicate, and count unmatched rows", () => {
+  const papers = ["2026-05-19", "2026-05-20", "2026-08-17", "2026-08-18", "2026-11-15", date].map(
+    (publishedAt, i) => paper(String(i), { publishedAt }),
+  );
+  const result = run(
+    [
+      ...papers,
+      paper("copy", { doi: papers[4].doi, publishedAt: papers[4].publishedAt }),
+      paper("unmatched", { title: "Medical imaging", abstract: "Brain MRI.", publishedAt: "2026-09-12" }),
+    ],
+    [
+      signal("a", "github", { pushedAt: "2026-05-20T00:00:00Z" }),
+      signal("b", "github", { pushedAt: null }),
+      signal("c", "news", { publishedAt: "2026-11-15T23:59:59Z" }),
+      signal("d", "news", { publishedAt: "2026-11-16T00:00:00Z" }),
+    ],
+  );
+  assert.deepEqual(result.totals, { paper: 7, github: 1, news: 2 });
+  assert.deepEqual(result.comparison, {
+    previous: { paper: 2, github: 1, news: 0 },
+    recent: { paper: 3, github: 0, news: 1 },
+  });
+  assert.deepEqual(result.directions.find((d) => d.id === "segmentation")!.comparison, {
+    previous: { paper: 2, github: 1, news: 0 },
+    recent: { paper: 2, github: 0, news: 1 },
+  });
+});

@@ -28,6 +28,14 @@ try {
       sufficient: p.result.niches.filter((n: { evidenceStatus: string }) => n.evidenceStatus === "sufficient")
         .length,
       niches: p.result.niches.length,
+      trail: p.result.niches.filter(
+        (n: { count: number; years: number[]; spanDays: number; logicPapers: number }) =>
+          n.count >= 3 && n.years.length >= 3 && n.spanDays >= 730 && n.logicPapers >= 2,
+      ).length,
+      asOf: p.result.asOf,
+      latestDay: new Date(Math.max(Date.parse(p.collectedAt), Date.parse(p.signalsGeneratedAt)))
+        .toISOString()
+        .slice(0, 10),
       historyDirections: p.history?.directions.length ?? 0,
       historySufficient:
         p.history?.directions.filter((d: { evidenceStatus: string }) => d.evidenceStatus === "sufficient")
@@ -40,6 +48,13 @@ try {
   assert.equal(stats.explicitPapers + stats.candidatePapers + stats.unmatchedPapers, stats.papers);
   await mkdir("test-results", { recursive: true });
   await page.screenshot({ path: "test-results/offline-analysis-desktop.png" });
+  assert.equal(stats.asOf, stats.latestDay);
+  await page.locator("#main-tab").click();
+  await page.locator("#main-only").uncheck();
+  assert.equal(await page.locator("#main-cards .periods").count(), 7);
+  assert.equal(await page.locator("#main-cards .periods > div").count(), 21);
+  await page.locator("#main-cards .periods").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/offline-analysis-periods.png" });
   await page.locator("#niche-tab").click();
   if (stats.historyDirections) {
     assert.equal(await page.locator("#history-section").isVisible(), true);
@@ -78,8 +93,12 @@ try {
     await card.locator(".history-resources").locator("h4").first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: "test-results/offline-history-timeline-desktop.png" });
     await card.locator(".history-details > summary").click();
-    await page.locator("#lexical-summary").click();
+    await page.locator("#open-trail").click();
+    assert.ok(await page.locator("#trail-only").isChecked());
   }
+  await page.locator("#trail-only").check();
+  assert.match(await page.locator("#niche-count").innerText(), new RegExp(`匹配 ${stats.trail} 个主题`));
+  await page.locator("#trail-only").uncheck();
   await page.locator("#niche-status").selectOption("sufficient");
   assert.match(await page.locator("#niche-count").innerText(), new RegExp(`匹配 ${stats.sufficient} 个主题`));
   await page.locator("#niche-status").selectOption("pending");
@@ -118,6 +137,13 @@ try {
     assert.equal(await page.locator("#link-cards article").count(), Math.min(24, stats.papers));
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#main-tab").click();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    true,
+    "Mobile source comparison overflows",
+  );
+  await page.locator("#niche-tab").click();
   if (stats.historyDirections) {
     await page.locator("#niche-tab").click();
     await page.locator("#niche-status").selectOption(stats.historySufficient ? "sufficient" : "all");

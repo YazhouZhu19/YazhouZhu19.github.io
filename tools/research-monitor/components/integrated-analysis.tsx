@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useI18n } from "./locale-provider";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -7,6 +7,7 @@ import { AnalysisHistoryPanel } from "./analysis-history-panel";
 import type { Paper } from "@/lib/types";
 import type { ResearchSignal } from "@/lib/research-signals";
 import type { AnalysisState } from "@/lib/analysis-store";
+import { comparisonBounds, compareSource, hasPaperTrail } from "@/lib/analysis-comparison";
 import type { Evidence, Text } from "@/lib/integrated-analysis";
 import "@/styles/integrated-analysis.css";
 import "@/styles/paper-code-links.css";
@@ -32,6 +33,7 @@ export function IntegratedAnalysis({
   const sourceStates = analysis.data?.sources.signals.states ?? [];
   const [tab, setTab] = useState<"mainstream" | "niche">("niche"),
     [evidenceFilter, setEvidenceFilter] = useState<"all" | "sufficient" | "pending">("all"),
+    [trailOnly, setTrailOnly] = useState(false),
     [limit, setLimit] = useState(12),
     [query, setQuery] = useState("");
   const evidence = (items: Evidence[]) => (
@@ -60,14 +62,20 @@ export function IntegratedAnalysis({
     </ul>
   );
   const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
-  const visibleNiches =
+  const bounds = result?.comparison && comparisonBounds(result.asOf);
+  const sourceLabels = { paper: t("论文", "Papers"), github: t("开源", "Code"), news: t("动态", "News") };
+  const lexicalPanel = useRef<HTMLDetailsElement>(null);
+  const matchedNiches =
     result?.niches.filter(
       (n) =>
         (evidenceFilter === "all" || n.evidenceStatus === evidenceFilter) &&
-        `${n.label.zh} ${n.label.en} ${n.evidence.map((e) => e.title).join(" ")}`
+        [n.label.zh, n.label.en, ...[...n.evidence, ...n.data, ...n.code, ...n.news].map((e) => e.title)]
+          .join(" ")
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
     ) ?? [];
+  const paperTrail = matchedNiches.filter(hasPaperTrail);
+  const visibleNiches = trailOnly ? paperTrail : matchedNiches;
   return (
     <section className="integrated-analysis" aria-label={t("综合分析", "Integrated analysis")}>
       <nav
@@ -162,6 +170,17 @@ export function IntegratedAnalysis({
                   </div>
                 ))}
               </div>
+              {bounds && (
+                <p className="integrated-coverage">
+                  {t("前 90 天", "Previous 90 days")} {bounds.previousStart} – {bounds.previousEnd} ·{" "}
+                  {t("近 90 天", "Recent 90 days")} {bounds.recentStart} – {bounds.recentEnd} UTC
+                  <br />
+                  {t(
+                    "按各期同类来源计算占比。开源按最后推送日归组。采集缺口会影响对比，任一期少于 30 条时省略差值。",
+                    "Shares use each period’s source total. Code uses last push dates. Coverage gaps affect comparisons. Deltas require 30 records per period.",
+                  )}
+                </p>
+              )}
               <div className="integrated-directions">
                 {!result.directions.some((d) => d.mainstream) && (
                   <p>
@@ -189,6 +208,22 @@ export function IntegratedAnalysis({
                       {pct(d.shares.github)} / {pct(d.shares.news)} · {t("记录数", "Records")}:{" "}
                       {d.counts.paper} / {d.counts.github} / {d.counts.news}
                     </p>
+                    {d.comparison && result.comparison && (
+                      <section className="integrated-periods integrated-coverage">
+                        <h4>
+                          {t("分来源对照 · 前 90 天 → 近 90 天", "Source shares · previous → recent 90 days")}
+                        </h4>
+                        {(["paper", "github", "news"] as const).map((k) => {
+                          const row = compareSource(d.comparison!, result.comparison!, k);
+                          return (
+                            <p key={k}>
+                              <strong>{sourceLabels[k]}</strong>　{row.previous} → {row.recent} · {row.change}
+                              {row.change !== "—" && t(" 个百分点", " pp")}
+                            </p>
+                          );
+                        })}
+                      </section>
+                    )}
                     <div className="integrated-facets">
                       {(["problems", "methods", "scenarios"] as const).map((key) => (
                         <section key={key}>
@@ -266,6 +301,25 @@ export function IntegratedAnalysis({
               ))}
             </div>
           </div>
+          {result && (
+            <Button
+              variant="outline"
+              className="h-auto whitespace-normal"
+              aria-controls="integrated-lexical"
+              onClick={() => {
+                const panel = lexicalPanel.current;
+                if (!panel) return;
+                setTrailOnly(true);
+                setLimit(12);
+                panel.open = true;
+                panel.querySelector("summary")?.focus();
+                panel.scrollIntoView({ block: "start" });
+              }}
+            >
+              {t("查看多年论文与研究逻辑达标的组合", "View multi-year papers with reasoning cues")} ·{" "}
+              {paperTrail.length}
+            </Button>
+          )}
           <Suspense
             fallback={
               <p role="status">{t("正在载入已核查的研究积累…", "Loading reviewed research history…")}</p>
@@ -273,7 +327,7 @@ export function IntegratedAnalysis({
           >
             <AnalysisHistoryPanel evidenceFilter={evidenceFilter} query={query} />
           </Suspense>
-          <details className="integrated-lexical">
+          <details ref={lexicalPanel} id="integrated-lexical" className="integrated-lexical">
             <summary>
               {t("全库词法初筛", "Library lexical screening")}
               {result ? ` · ${result.niches.length}` : ""}
@@ -305,11 +359,23 @@ export function IntegratedAnalysis({
                     "Evidence sufficient means the current rule thresholds are met. Evidence pending indicates gaps in collected material, not an invalid direction. Similar-code candidates do not count as sufficient evidence.",
                   )}
                 </p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={trailOnly}
+                    onChange={(event) => {
+                      setTrailOnly(event.target.checked);
+                      setLimit(12);
+                    }}
+                  />{" "}
+                  {t("仅看多年论文与研究逻辑达标的组合", "Require multi-year papers and reasoning cues")} ·{" "}
+                  {visibleNiches.length} {t("个匹配", "matches")}
+                </label>
                 {!visibleNiches.length && (
                   <p>
                     {t(
-                      "当前状态下暂无方向。可切换到全部方向查看已有组合和证据缺口；空结果不代表没有值得研究的方向。",
-                      "No direction has this status. Select All directions to inspect existing combinations and evidence gaps; an empty result does not establish absence of research opportunities.",
+                      "未找到匹配组合。请放宽筛选条件或更换关键词。",
+                      "No matching combinations. Try a broader filter or a different search.",
                     )}
                   </p>
                 )}
@@ -409,10 +475,18 @@ export function IntegratedAnalysis({
           </p>
           <p>
             {t(
-              "全库词法初筛按“方向 × 问题 × 场景”组合，论文占比须低于 10%。证据充分须达到全部规则门槛：至少 3 篇作品、730 天跨度、3 个发表年份，至少 2 篇含问题—方法—验证—结果线索；同时有跨至少一年重复出现的同一数据资源开放链接和明确关联、创建满两年且近一年提交过的非归档仓库。其余保留为待补证据，不判定方向不成立。数据与代码可用性未实际下载核验，时间跨度也不证明持续维护。",
-              "Library lexical screening combines direction × problem × scenario and occupy less than 10% of eligible papers. Evidence sufficient means all rule thresholds are met: 3 works across 730 days and 3 publication years, 2 papers with problem–method–evaluation–result cues, a shared data-availability link documented across at least one year, and an explicitly associated non-archived repository created at least two years ago and pushed within a year. Other candidates remain evidence pending, not invalid research directions. Resource availability and continuous maintenance have not been verified.",
+              "全库初筛按“方向 × 问题 × 场景”组合，占比低于 10%。多年论文与研究逻辑要求至少 3 篇作品跨 730 天和 3 个年份，其中至少 2 篇具备问题、方法、验证和结果线索。证据充分还要求同一开放数据链接跨 365 天出现，且有明确关联、创建满两年、近一年推送过的非归档仓库。资源可用性与持续维护仍需核实。",
+              "Screening combines direction × problem × scenario below 10% of eligible papers. The paper filter requires 3 works across 730 days and 3 years, including 2 with problem, method, evaluation and result cues. Sufficient evidence also requires a shared open data link over 365 days and an explicitly linked, non-archived repository at least 2 years old with a push in the last year. Availability and maintenance need verification.",
             )}
           </p>
+          {analysis.data?.result.comparison && (
+            <p>
+              {t(
+                "引用上述数据的论文中，至少一篇须同时关联该仓库。",
+                "At least one paper citing that dataset must also link the repository.",
+              )}
+            </p>
+          )}
           <p>
             {t(
               "定向补证采用已核查的独立快照：在多年论文与摘要线索之外，要求同一数据集的明确日期版本跨至少 365 天，并有新增影像或标注证据；明确关联的非归档代码须有至少 3 个年份、730 天跨度的实际发布或提交，最近事件不超过 365 天。同一选中作品须同时关联合格数据与代码。建库日期、相似度候选和元数据更新不能替代这些证据。",
