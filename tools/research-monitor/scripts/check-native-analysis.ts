@@ -94,7 +94,7 @@ try {
       )
         marks.historyMs = performance.now();
       const button = [...document.querySelectorAll<HTMLButtonElement>(".integrated-analysis button")].find(
-        (element) => element.textContent?.trim() === "查看规则分析",
+        (element) => element.textContent?.trim() === "View rule analysis",
       );
       if (marks.readyMs === undefined && button && !button.disabled) marks.readyMs = performance.now();
       if (marks.historyMs !== undefined && marks.readyMs !== undefined) observer.disconnect();
@@ -106,7 +106,7 @@ try {
       attributeFilter: ["disabled"],
     });
   });
-  await page.goto(`${base}#/analysis`);
+  await page.goto(`${base}?workspace=advanced#/analysis`);
   const panel = page.locator(".integrated-analysis");
   const history = panel.locator(".analysis-history");
   await expect(history.locator("article[data-history-id]")).toHaveCount(3, { timeout: 10000 });
@@ -114,10 +114,10 @@ try {
   assert.ok(Number.isFinite(historyReadyMs));
   await expect(history.locator('[data-history-count="works"]')).toHaveText("14");
   await expect(
-    page.locator(".workspace-main-nav").getByRole("button", { name: "分析", exact: true }),
+    page.locator(".workspace-main-nav").getByRole("button", { name: "Analysis", exact: true }),
   ).toBeVisible();
   await expect(panel.locator("iframe")).toHaveCount(0);
-  const run = panel.getByRole("button", { name: "查看规则分析", exact: true });
+  const run = panel.getByRole("button", { name: "View rule analysis", exact: true });
   await expect(run).toBeEnabled({ timeout: 15000 });
   const analysisReadyMs = Math.round(await page.evaluate(() => window.__analysisTiming?.readyMs ?? NaN));
   assert.ok(Number.isFinite(analysisReadyMs));
@@ -131,8 +131,8 @@ try {
     path: "docs/screenshots/native-analysis/workspace-desktop.png",
     fullPage: true,
   });
-  const status = panel.getByRole("group", { name: "积累证据状态" });
-  await status.getByRole("button", { name: "证据充分", exact: true }).click();
+  const status = panel.getByRole("group", { name: "Accumulation evidence status" });
+  await status.getByRole("button", { name: "Evidence sufficient", exact: true }).click();
   await expect(history.locator("article[data-history-id]")).toHaveCount(1);
   const card = history.locator('article[data-history-id="spinal-cord-mri"]');
   await card.locator("button[data-history-toggle]").click();
@@ -158,7 +158,7 @@ try {
   });
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await panel.getByRole("button", { name: "主流研究方向", exact: true }).click();
+  await panel.getByRole("button", { name: "Mainstream directions", exact: true }).click();
   const viewStartedAt = performance.now();
   await run.click();
   await expect(panel.locator(".integrated-directions > article")).toHaveCount(7, { timeout: 90000 });

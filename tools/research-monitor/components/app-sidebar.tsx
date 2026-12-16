@@ -59,7 +59,7 @@ export function AppSidebar({
           <Focus size={25} />
         </div>
         <div className="brand-copy">
-          <strong>OEVRYN Engine</strong>
+          <strong>Imaging Folio</strong>
           <span>
             {ui("汇聚研究证据，", "Research Intelligence for")}
             <br />

@@ -1,4 +1,4 @@
-import { test, expect, openHome } from "./test-support";
+import { test, expect, openHome, advancedUrl } from "./test-support";
 
 test("paper-code retrieval separates candidates, filters results and stays local", async ({
   page,
@@ -14,7 +14,7 @@ test("paper-code retrieval separates candidates, filters results and stays local
   page.on("request", (r) => {
     if (/ai-worker|web-llm|webllm|\/assets\/lib-/.test(r.url())) requests.push(r.url());
   });
-  await page.goto("./#/analysis");
+  await page.goto(advancedUrl("#/analysis"));
   const panel = page.locator(".paper-code-links");
   await panel.locator(":scope > summary").click();
   expect(fullRequests, "Opening the tool must not download full source archives").toEqual([]);

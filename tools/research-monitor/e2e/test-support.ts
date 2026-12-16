@@ -24,8 +24,13 @@ export const test = base.extend<{ offlineOnly: void }>({
 });
 export { expect };
 
+// The default entry is Imaging Folio. Keep filter state in the hash and workspace selection in the query.
+export function advancedUrl(hash = "") {
+  return `./?workspace=advanced${hash}`;
+}
+
 export async function openHome(page: Page) {
-  await page.goto("./");
+  await page.goto(advancedUrl());
   await expect(page.locator(".dash-metric")).toHaveCount(4);
   await expect(page.locator(".dash-metric-primary strong")).toHaveText(/[1-9]/);
 }

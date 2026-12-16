@@ -23,9 +23,19 @@
   },
   "initialData": [
     {
-      "id": "paper-overview",
-      "kind": "file",
-      "path": "data/paper-overview.json"
+      "id": "folio-edition",
+      "path": "folio-edition.json",
+      "kind": "file"
+    },
+    {
+      "id": "folio-review",
+      "path": "folio/review-2026-12-16.json",
+      "kind": "file"
+    },
+    {
+      "id": "folio-archive",
+      "path": "folio/history-2026-11-17.json",
+      "kind": "file"
     }
   ],
   "limits": {
@@ -71,8 +81,8 @@
         "gzipBytes": 40960
       },
       "assets/monitor-views.js": {
-        "rawBytes": 15360,
-        "gzipBytes": 6144
+        "rawBytes": 16384,
+        "gzipBytes": 7168
       },
       "assets/paper-analysis.js": {
         "rawBytes": 3072,
@@ -160,7 +170,7 @@
       },
       "assets/news-dashboard.js": {
         "rawBytes": 16384,
-        "gzipBytes": 6144
+        "gzipBytes": 7168
       },
       "assets/news-dashboard.css": {
         "rawBytes": 2048,
@@ -349,6 +359,110 @@
       "assets/schemas.js": {
         "rawBytes": 94208,
         "gzipBytes": 26624
+      },
+      "assets/advanced.js": {
+        "rawBytes": 61440,
+        "gzipBytes": 22528
+      },
+      "assets/advanced.css": {
+        "rawBytes": 84992,
+        "gzipBytes": 15360
+      },
+      "assets/analysis-comparison.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/dashboard-choice.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/dashboard.js": {
+        "rawBytes": 6144,
+        "gzipBytes": 3072
+      },
+      "assets/download.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/folio.css": {
+        "rawBytes": 32768,
+        "gzipBytes": 8192
+      },
+      "assets/folio.js": {
+        "rawBytes": 59392,
+        "gzipBytes": 22528
+      },
+      "assets/git-branch.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/input.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/layers.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/local-api.js": {
+        "rawBytes": 12288,
+        "gzipBytes": 5120
+      },
+      "assets/manifest-loader.js": {
+        "rawBytes": 2048,
+        "gzipBytes": 1024
+      },
+      "assets/manifest-polling.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/newspaper.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/notice-stack.css": {
+        "rawBytes": 2048,
+        "gzipBytes": 1024
+      },
+      "assets/notice-stack.js": {
+        "rawBytes": 5120,
+        "gzipBytes": 2048
+      },
+      "assets/notifications.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/public-data-schema.js": {
+        "rawBytes": 109568,
+        "gzipBytes": 33792
+      },
+      "assets/sheet.js": {
+        "rawBytes": 3072,
+        "gzipBytes": 2048
+      },
+      "assets/signals-context.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/state-views.css": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/state-views.js": {
+        "rawBytes": 3072,
+        "gzipBytes": 1024
+      },
+      "assets/tooltip.js": {
+        "rawBytes": 10240,
+        "gzipBytes": 4096
+      },
+      "assets/users.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
+      },
+      "assets/workspace-format.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 1024
       }
     },
     "totals": {
@@ -361,12 +475,12 @@
         "gzipBytes": 15872
       },
       "optionalJs": {
-        "rawBytes": 12873728,
-        "gzipBytes": 4569600
+        "rawBytes": 13451264,
+        "gzipBytes": 4769792
       },
       "optionalCss": {
-        "rawBytes": 194752,
-        "gzipBytes": 37360
+        "rawBytes": 280768,
+        "gzipBytes": 53232
       },
       "initialData": {
         "rawBytes": 14680064,
@@ -375,6 +489,10 @@
       "initialMeasuredResources": {
         "rawBytes": 15496384,
         "gzipBytes": 4436464
+      },
+      "folioStartup": {
+        "rawBytes": 1310720,
+        "gzipBytes": 307200
       }
     },
     "datasets": {
@@ -407,6 +525,24 @@
         "gzipBytes": 2048,
         "fileRawBytes": 8192,
         "fileGzipBytes": 2048
+      },
+      "folio-edition": {
+        "rawBytes": 393216,
+        "gzipBytes": 98304,
+        "fileRawBytes": 393216,
+        "fileGzipBytes": 98304
+      },
+      "folio-review": {
+        "rawBytes": 663552,
+        "gzipBytes": 143360,
+        "fileRawBytes": 663552,
+        "fileGzipBytes": 143360
+      },
+      "folio-archive": {
+        "rawBytes": 10240,
+        "gzipBytes": 5120,
+        "fileRawBytes": 10240,
+        "fileGzipBytes": 5120
       }
     }
   },
@@ -427,7 +563,8 @@
     "Independent data publication: paper total allowances scale only with validated record count from the reviewed 9209-record baseline, capped at 30000 records. Per-file caps, code/CSS budgets and the 800 MB artifact ceiling remain fixed. No build rewrites budgets.",
     "Dashboard projection replaces full paper startup. Complete v3 papers move to explicitly checked optionalData; per-file/full archive caps remain. Overview data uses the bounded paper-count envelope; browser accepts at most 64 MiB. The paper Worker is loaded only on demand and is no longer counted as a startup asset.",
     "2026-11-11 repair for sync run 42899828413: 11361 verified papers used 77496667 raw bytes, exceeding the record-only envelope by 204619 bytes. Recalibrated only the complete-paper raw baseline to that observed density plus 5%, normalized to 9209 records and rounded up to KiB (65958912). Existing gzip baseline, overview/startup, code/CSS, per-file and publication caps remain unchanged. Source e9ea300 has 11294 papers and 151125 provenance entries (123226 normalized to 9209), with 12357383 encoded provenance bytes, about 82 bytes/entry. Additional provenance above that record-scaled density earns at most 128 raw / 32 gzip bytes per entry, with a separately reviewed maximum of 1000000 entries. Counts are measured from decoded checksum-verified records; builds never rewrite budgets. This allows new collection history for existing papers without treating the growing archive as an unbounded performance exemption.",
-    "2026-11-23 repair for sync runs 44966873190 through 45108255589: the latest verified build contains 13237 papers / 176125 provenance entries and uses 95180802 raw / 17666020 gzip bytes. Its old complete-paper raw envelope was 94809222, with no extra-history credit. Review the raw density at 8 KiB per paper (75440128 at the unchanged 9209-record reference); the failed snapshot now has a 108437504-byte bound, 13.93% headroom. Additional provenance above the existing reference density receives 256 raw bytes per entry: the real 6bf0167-to-ec27c17 increment has 1409 entries averaging 227.31 encoded bytes with a 240-byte maximum. Existing gzip allowances, startup/overview, assets, 4 MiB shards, 30000-record / 1000000-provenance maxima and 800 MB publication ceiling remain enforced. No data, fields, UI or analysis rules change; builds never rewrite budgets. The exact failed Actions budget report is retained as a regression fixture."
+    "2026-11-23 repair for sync runs 44966873190 through 45108255589: the latest verified build contains 13237 papers / 176125 provenance entries and uses 95180802 raw / 17666020 gzip bytes. Its old complete-paper raw envelope was 94809222, with no extra-history credit. Review the raw density at 8 KiB per paper (75440128 at the unchanged 9209-record reference); the failed snapshot now has a 108437504-byte bound, 13.93% headroom. Additional provenance above the existing reference density receives 256 raw bytes per entry: the real 6bf0167-to-ec27c17 increment has 1409 entries averaging 227.31 encoded bytes with a 240-byte maximum. Existing gzip allowances, startup/overview, assets, 4 MiB shards, 30000-record / 1000000-provenance maxima and 800 MB publication ceiling remain enforced. No data, fields, UI or analysis rules change; builds never rewrite budgets. The exact failed Actions budget report is retained as a regression fixture.",
+    "Imaging Folio separates the public entry from the on-demand advanced workspace. Measured public entry 63619/24468 JS and 31597/7734 CSS, with the independent edition and two dated reviews. The new folioStartup limit covers all of these resources together. The advanced workspace, its former initial dependencies and the original paper overview now count as optional. Existing archive limits and historical startup checks remain enforced. Newly split assets use 2% headroom rounded to KiB. Optional totals include the relocated workspace."
   ],
   "paperGrowth": {
     "referenceRecords": 9209,
@@ -456,7 +593,14 @@
       "id": "analysis-manifest",
       "kind": "file",
       "path": "data/analysis-manifest-v2.json"
+    },
+    {
+      "id": "paper-overview",
+      "kind": "file",
+      "path": "data/paper-overview.json"
     }
   ],
-  "initialDynamicEntries": ["lib/paper-overview.ts"]
+  "initialDynamicEntries": [
+    "components/folio.js"
+  ]
 }

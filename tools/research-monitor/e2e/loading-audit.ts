@@ -133,9 +133,11 @@ try {
     for (const state of ["cold", "warm"]) {
       host.reset();
       const start = performance.now();
-      await page.goto(`http://127.0.0.1:${address.port}/research-monitor/`);
+      await page.goto(`http://127.0.0.1:${address.port}/research-monitor/?workspace=advanced`);
       await expect(page.locator(".dash-metric-primary strong")).toHaveText(/[1-9]/, { timeout: 180000 });
-      await page.getByRole("combobox", { name: "仪表盘感兴趣方向", exact: true }).focus();
+      await page
+        .getByRole("combobox", { name: /^(?:Dashboard research interests|仪表盘感兴趣方向)$/ })
+        .focus();
       const result = {
         version: label,
         cache: state,

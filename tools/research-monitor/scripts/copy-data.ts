@@ -1,6 +1,7 @@
 import { createAnalysisManifest, createAnalysisSnapshot } from "./analysis-snapshot";
 import { encodeAnalysisTransport } from "../lib/analysis-transport";
 import { createAnalysisManifestV2 } from "./analysis-transport";
+import { writeFolioEdition } from "./folio-edition";
 import { createPaperOverview } from "./paper-overview";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -62,6 +63,7 @@ await writeFile("dist/data/analysis-summary-v2.json", analysisV2Text);
 await writeFile("dist/data/analysis-manifest-v2.json", analysisV2ManifestText);
 await writeFile("dist/analysis-bootstrap-v2.json", analysisV2Text);
 await writeFile("dist/analysis-bootstrap-manifest-v2.json", analysisV2ManifestText);
+const folioEditionSha256 = await writeFolioEdition("dist", analysis, data.papers, signals.records);
 const publication = await checkPublicationSize("dist");
 await writeFile(
   "dist/deployment.json",
@@ -75,6 +77,7 @@ await writeFile(
       collectedAt: data.collectedAt,
       signalsGeneratedAt: signals.generatedAt,
       compactPapersSha256,
+      folioEditionSha256,
       paperOverviewSha256: await hash("dist/data/paper-overview.json"),
       signalsManifestSha256,
       analysisSnapshotSha256: analysisManifest.snapshotSha256,

@@ -10,7 +10,10 @@ that isolated directory through Vite preview on port 4174. It does not overwrite
 service workers are blocked and attempted external requests fail the test.
 Fixture URLs identify synthetic evidence and are never visited.
 
-Both Chinese and English run the five smoke flows: initial metrics, five main
+The default entry opens Imaging Folio. The advanced workspace regression suite
+uses `?workspace=advanced` before each route hash. The isolated fixtures build
+retains Chinese at the root and English at `en/` for these checks.
+Both languages run the five smoke flows covering initial metrics, five main
 entries, search/details, chart drill and return, and shareable hash/history
 restoration. The drill test also checks its record set after back navigation.
 Eight axe scans cover home, library, GitHub and PI pages. Serious/critical findings
@@ -44,7 +47,8 @@ npm run e2e:full-data -- --url http://127.0.0.1:4173/research-monitor/ --min-pap
 
 The separate runner rejects a small snapshot, slows Chromium CPU by 4x, and
 records Event Timing for dashboard/library direction changes and
-library/search/detail/drill interactions in both languages. Each direction
+library/search/detail/drill interactions on the English production workspace
+at both `?workspace=advanced` and `en/?workspace=advanced`. Each direction
 change also reports the worst event duration within that control interaction.
 Native controls try trusted Space/ArrowDown/ArrowUp/Enter keyboard input; custom controls
 use pointer input. Synthetic `selectOption` changes are only used in functional
@@ -63,7 +67,7 @@ runner uses a labeled synthetic fallback only to finish the functional flows
 and screenshots. That change's latency and the top-level `under200ms` are
 `null`, with `coverageIncomplete: true`; it cannot establish a performance pass.
 
-The runner also saves clean 375/768/1280/1920px screenshots in Chinese/English and
+The runner also saves clean 375/768/1280/1920px screenshots for both entry paths in
 light/dark modes. Default screenshots cover home. Use
 `--views home,library,github,news,outlook,teams` for the full page matrix, or
 `--output /absolute/directory` to keep local review artifacts outside the repo.

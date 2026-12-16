@@ -39,7 +39,7 @@ const views = arg("--views", "home").split(",");
 if (views.some((view) => !(view in routes))) throw new Error("Unknown screenshot view.");
 await mkdir(output, { recursive: true });
 try {
-  for (const locale of ["zh", "en"] as const) {
+  for (const entry of ["root", "en"] as const) {
     const context = await browser.newContext({
       serviceWorkers: "block",
       viewport: { width: 1280, height: 900 },
@@ -57,7 +57,8 @@ try {
       throw new Error(`Expected >= ${minPapers} real papers; found ${manifest.totalStored}.`);
     const page = await context.newPage();
     page.on("pageerror", (error) => errors.push(error.message));
-    const url = new URL(locale === "en" ? "en/" : "./", base);
+    const url = new URL(entry === "en" ? "en/" : "./", base);
+    url.searchParams.set("workspace", "advanced");
     await page.addInitScript(() => {
       const entries: AuditEvent[] = [];
       const longTasks: { duration: number; startTime: number }[] = [];
@@ -84,6 +85,7 @@ try {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.goto(url.href);
+    await expect(page.locator("html")).toHaveAttribute("lang", /^en(?:-|$)/);
     await page.locator(".dash-metric-primary strong").waitFor();
     const directionChanges: {
       view: string;
@@ -95,23 +97,10 @@ try {
     }[] = [];
     const selectDirection = async (view: "dashboard" | "library", all: boolean) => {
       const control = page.getByRole("combobox", {
-        name:
-          view === "dashboard"
-            ? locale === "en"
-              ? "Dashboard research interests"
-              : "仪表盘感兴趣方向"
-            : locale === "en"
-              ? "Interest area"
-              : "感兴趣方向筛选",
+        name: view === "dashboard" ? "Dashboard research interests" : "Interest area",
         exact: true,
       });
-      const selection = all
-        ? locale === "en"
-          ? "All research interests"
-          : "全部感兴趣方向"
-        : locale === "en"
-          ? "Organ & Lesion Segmentation"
-          : "器官与病灶分割";
+      const selection = all ? "All research interests" : "Organ & Lesion Segmentation";
       const native = await control.evaluate((element) => element.tagName === "SELECT");
       if (native) await control.focus();
       const start = await page.evaluate(() => performance.now());
@@ -146,13 +135,12 @@ try {
     };
     await selectDirection("dashboard", false);
     await selectDirection("dashboard", true);
-    const title = locale === "en" ? /^Paper library/ : /^论文库/;
-    await page.getByRole("button", { name: title }).click();
+    await page.getByRole("button", { name: /^Paper library/ }).click();
     await page.locator(".paper-row").first().waitFor();
     await selectDirection("library", false);
     await selectDirection("library", true);
     const search = page.getByRole("textbox", {
-      name: locale === "en" ? "Search papers" : "搜索论文",
+      name: "Search papers",
       exact: true,
     });
     await search.fill("segmentation");
@@ -160,16 +148,14 @@ try {
     await page.locator(".paper-title").first().click();
     await page.getByRole("dialog").waitFor();
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByRole("button", { name: locale === "en" ? "Overview" : "统计总览", exact: true }).click();
+    await page.getByRole("button", { name: "Overview", exact: true }).click();
     await page
       .locator(".dash-interests")
-      .getByRole("button", { name: /分割|segmentation/i })
+      .getByRole("button", { name: /segmentation/i })
       .first()
       .click();
     await page.locator(".dash-drill-banner").waitFor();
-    await page
-      .getByRole("button", { name: locale === "en" ? "Back to overview" : "返回统计总览", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Back to overview", exact: true }).click();
     await page.evaluate(
       () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
     );
@@ -199,7 +185,8 @@ try {
     });
     const coverageIncomplete = directionMeasurements.some((change) => change.maxEventDurationMs === null);
     results.push({
-      locale,
+      entry,
+      locale: "en",
       entryScripts,
       dataset: "full local published snapshot",
       totalStored: manifest.totalStored,
@@ -227,7 +214,7 @@ try {
           await page.locator("h1").waitFor();
           await page
             .locator(".compact-freshness")
-            .getByText(/Data updated|数据截至/)
+            .getByText(/Data updated/)
             .waitFor();
           const markers: Record<string, string> = {
             home: ".dash-metric-primary strong",
@@ -239,12 +226,13 @@ try {
           };
           await page.locator(markers[view]).first().waitFor();
           await page.evaluate(() => document.fonts.ready);
-          const filename = `${locale}-${view}-${width}-${theme}.png`;
+          const filename = `${entry}-${view}-${width}-${theme}.png`;
           await page.screenshot({ path: resolve(output, filename), animations: "disabled", fullPage: false });
           console.log(`Saved ${filename} (${manifest.totalStored} papers).`);
           screenshots.push({
             filename,
-            locale,
+            entry,
+            locale: "en",
             view,
             theme,
             width,

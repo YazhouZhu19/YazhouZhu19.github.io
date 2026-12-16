@@ -33,7 +33,6 @@ const base = target.href;
 const output = args[1] ?? join(tmpdir(), "oevryn-analysis-network.json");
 const label = args[3] ?? "public-network";
 const rootBase = new URL(target.pathname.endsWith("/en/") ? "../" : "./", target).href;
-const english = target.pathname.endsWith("/en/");
 const starts = new Date().toISOString();
 async function deployment(root) {
   const url = new URL("deployment.json", root);
@@ -106,57 +105,54 @@ try {
   for (let sample = 1; sample <= count; sample++) {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 1000 },
-      locale: english ? "en-US" : "zh-CN",
+      locale: "en-US",
       colorScheme: "light",
       serviceWorkers: "block",
     });
-    await context.addInitScript(
-      ({ english }) => {
-        const marks = {};
-        window.__oevrynMetrics = { marks, visibility: document.visibilityState };
-        const visible = (element) => {
-          if (
-            !element ||
-            element.getClientRects().length === 0 ||
-            getComputedStyle(element).visibility === "hidden"
-          )
-            return false;
-          const box = element.getBoundingClientRect();
-          return box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
-        };
-        const record = (name, element) => {
-          if (marks[name + "DomMs"] !== undefined) return;
-          marks[name + "DomMs"] = performance.now();
+    await context.addInitScript(() => {
+      const marks = {};
+      window.__oevrynMetrics = { marks, visibility: document.visibilityState };
+      const visible = (element) => {
+        if (
+          !element ||
+          element.getClientRects().length === 0 ||
+          getComputedStyle(element).visibility === "hidden"
+        )
+          return false;
+        const box = element.getBoundingClientRect();
+        return box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+      };
+      const record = (name, element) => {
+        if (marks[name + "DomMs"] !== undefined) return;
+        marks[name + "DomMs"] = performance.now();
+        requestAnimationFrame(() => {
+          marks[name + "FirstRafMs"] = performance.now();
+          if (visible(element)) marks[name + "LayoutMs"] = performance.now();
           requestAnimationFrame(() => {
-            marks[name + "FirstRafMs"] = performance.now();
-            if (visible(element)) marks[name + "LayoutMs"] = performance.now();
-            requestAnimationFrame(() => {
-              marks[name + "PaintOpportunityMs"] = performance.now();
-            });
+            marks[name + "PaintOpportunityMs"] = performance.now();
           });
-        };
-        const inspect = () => {
-          const cards = document.querySelectorAll(
-            ".integrated-analysis .analysis-history article[data-history-id]",
-          );
-          if (cards.length === 3) record("history", cards[0]);
-          const button = [...document.querySelectorAll(".integrated-analysis button")].find(
-            (node) => node.textContent.trim() === (english ? "View rule analysis" : "查看规则分析"),
-          );
-          if (button && !button.disabled) record("ready", button);
-          if (marks.historyDomMs !== undefined && marks.readyDomMs !== undefined) observer.disconnect();
-        };
-        const observer = new MutationObserver(inspect);
-        observer.observe(document, {
-          subtree: true,
-          childList: true,
-          attributes: true,
-          attributeFilter: ["disabled", "class", "style"],
         });
-        inspect();
-      },
-      { english },
-    );
+      };
+      const inspect = () => {
+        const cards = document.querySelectorAll(
+          ".integrated-analysis .analysis-history article[data-history-id]",
+        );
+        if (cards.length === 3) record("history", cards[0]);
+        const button = [...document.querySelectorAll(".integrated-analysis button")].find(
+          (node) => node.textContent.trim() === "View rule analysis",
+        );
+        if (button && !button.disabled) record("ready", button);
+        if (marks.historyDomMs !== undefined && marks.readyDomMs !== undefined) observer.disconnect();
+      };
+      const observer = new MutationObserver(inspect);
+      observer.observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["disabled", "class", "style"],
+      });
+      inspect();
+    });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.enable");
@@ -201,7 +197,7 @@ try {
     cdp.on("Network.loadingFinished", (event) =>
       loading.push({ id: event.requestId, encodedDataLength: event.encodedDataLength }),
     );
-    await page.goto(base + "?profile=" + Date.now() + "-" + sample + "#/analysis", {
+    await page.goto(base + "?workspace=advanced&profile=" + Date.now() + "-" + sample + "#/analysis", {
       waitUntil: "commit",
       timeout: 90000,
     });
@@ -233,12 +229,8 @@ try {
       })),
     }));
     const startupRequests = [...requests];
-    await page
-      .getByRole("button", { name: english ? "Mainstream directions" : "主流研究方向", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: english ? "View rule analysis" : "查看规则分析", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Mainstream directions", exact: true }).click();
+    await page.getByRole("button", { name: "View rule analysis", exact: true }).click();
     await page.waitForFunction(
       () => document.querySelectorAll(".integrated-directions > article").length === 7,
     );

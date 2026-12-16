@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { test, expect, openHome } from "./test-support";
+import { test, expect, openHome, advancedUrl } from "./test-support";
 
 // Targeted run after rebuilding fixture assets:
 // npm run e2e:prepare
@@ -115,7 +115,7 @@ test("Analysis replaces outlook navigation and legacy bookmarks open both native
   await expect(filter).not.toBeChecked();
   await expect(panel.locator(".analysis-history article[data-history-id]")).toHaveCount(3);
 
-  await page.goto("./#/outlook?scope=all");
+  await page.goto(advancedUrl("#/outlook?scope=all"));
   await expect(page.getByRole("heading", { name: en ? "Analysis" : "分析", exact: true })).toBeVisible();
   await expect(analysisPanel(page, en).locator(".analysis-history article[data-history-id]")).toHaveCount(3);
   expect(modelRequests).toEqual([]);

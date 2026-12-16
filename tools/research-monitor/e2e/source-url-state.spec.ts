@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, mainView } from "./test-support";
+import { test, expect, mainView, advancedUrl } from "./test-support";
 
 type Source = "github" | "news";
 const year = new Date().getUTCFullYear();
@@ -46,7 +46,7 @@ for (const source of ["github", "news"] as const) {
     context,
   }, testInfo) => {
     const en = testInfo.project.name === "en";
-    await page.goto(`./${routes[source]}`);
+    await page.goto(advancedUrl(routes[source]));
     await restored(page, source, en);
     const sharedURL = page.url();
 
@@ -69,6 +69,7 @@ for (const source of ["github", "news"] as const) {
       .getByRole("link", { name: en ? "中文" : "EN", exact: true })
       .click();
     await restored(page, source, !en);
+    expect(new URL(page.url()).searchParams.get("workspace")).toBe("advanced");
     expect(new URL(page.url()).hash).toBe(beforeLanguage);
     expect(new URL(page.url()).pathname).toBe(en ? "/research-monitor/" : "/research-monitor/en/");
 
@@ -121,7 +122,9 @@ test("public author URL restores directory selection without starting AI", async
   context,
 }, testInfo) => {
   const en = testInfo.project.name === "en";
-  await page.goto("./#/teams?track=segmentation&sort=works&q=Alex&author=directory%3Aname%3Aalexexample");
+  await page.goto(
+    advancedUrl("#/teams?track=segmentation&sort=works&q=Alex&author=directory%3Aname%3Aalexexample"),
+  );
   await restoredAuthor(page, en);
   const sharedURL = page.url();
   await mainView(page, en, 0);
