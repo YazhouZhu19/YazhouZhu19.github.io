@@ -286,3 +286,113 @@ test("other official sources retain their existing timeout, retries and empty-bo
   assert.deepEqual(time.deadlines, [25000, 25000, 25000]);
   assert.deepEqual(time.sleeps, [1500, 3000]);
 });
+
+test("Europe PMC backs off after 503s without reissuing successful pages or changing the cursor", async () => {
+  const time = clock();
+  const urls: string[] = [];
+  const fetchText = createOfficialTextFetcher({
+    ...time,
+    fetch: async (url) => {
+      urls.push(url);
+      if (urls.length === 1) return new Response("busy", { status: 503 });
+      if (urls.length === 2) return new Response("busy", { status: 503, headers: { "Retry-After": "23" } });
+      return new Response('{"hitCount":0}');
+    },
+  });
+  const cursor = epmc + "&cursorMark=abc";
+  assert.equal((await fetchText(cursor)).attempts, 3);
+  assert.equal((await fetchText(epmc)).attempts, 1);
+  assert.deepEqual(urls, [cursor, cursor, cursor, epmc]);
+  assert.deepEqual(time.sleeps, [5000, 23000]);
+  assert.deepEqual(time.deadlines, [25000, 25000, 40000, 25000]);
+});
+
+test("Europe PMC keeps the final body deadline after a burst of failed queries", async () => {
+  const time = clock();
+  let controller: AbortController;
+  const fetchText = createOfficialTextFetcher({
+    ...time,
+    timeout: (ms) => {
+      time.deadlines.push(ms);
+      controller = new AbortController();
+      return controller.signal;
+    },
+    fetch: async (url) => {
+      if (!url.includes("prognosis")) return new Response("busy", { status: 503 });
+      return {
+        status: 200,
+        ok: true,
+        url,
+        headers: new Headers(),
+        text: async () => {
+          const deadline = time.deadlines.at(-1)!;
+          time.advance(Math.min(deadline, 32000));
+          if (deadline < 32000) controller.abort(new DOMException("Timeout", "TimeoutError"));
+          return "slow complete result";
+        },
+      };
+    },
+  });
+  for (const track of ["segmentation", "human_loop", "diagnosis", "reconstruction", "registration"]) {
+    await assert.rejects(
+      fetchText(epmc + "+" + track),
+      (error) => error instanceof SourceRequestError && error.httpStatus === 503 && error.attempts === 3,
+    );
+  }
+  assert.deepEqual(await fetchText(epmc + "+prognosis"), {
+    body: "slow complete result",
+    httpStatus: 200,
+    attempts: 3,
+  });
+  assert.deepEqual(time.sleeps, Array(6).fill([5000, 15000]).flat());
+  assert.deepEqual(time.deadlines, Array(6).fill([25000, 25000, 40000]).flat());
+});
+
+test("Europe PMC bounds extra wait across the run, never adds attempts and respects host cooldowns", async () => {
+  const time = clock();
+  let calls = 0;
+  const fetchText = createOfficialTextFetcher({
+    ...time,
+    fetch: async (url) => {
+      calls++;
+      if (url.endsWith("pause"))
+        return new Response("pause", { status: 503, headers: { "Retry-After": "90" } });
+      const ms = time.deadlines.at(-1)!;
+      time.advance(ms);
+      return new Response("busy", { status: 503 });
+    },
+  });
+  for (let i = 0; i < 10; i++) await assert.rejects(fetchText(epmc + "+" + i), SourceRequestError);
+  const baseline = 10 * (3 * 25000 + 1500 + 3000);
+  const extra = time.now() - start - baseline;
+  assert.ok(extra > 0 && extra <= 150000);
+  assert.equal(calls, 30);
+  assert.deepEqual(time.sleeps.slice(-2), [1500, 3000]);
+  assert.deepEqual(time.deadlines.slice(-3), [25000, 25000, 25000]);
+  await assert.rejects(
+    fetchText(epmc + "+pause"),
+    (error) => error instanceof SourceRequestError && error.attempts === 1,
+  );
+  await assert.rejects(
+    fetchText(epmc),
+    (error) => error instanceof SourceRequestError && error.attempts === 0,
+  );
+  assert.equal(calls, 31);
+});
+
+test("Europe PMC recovery does not alter other hosts, permanent errors or unrelated server errors", async () => {
+  for (const [url, status] of [
+    [epmc, 500],
+    [epmc, 400],
+    ["https://api.biorxiv.org/details/medrxiv", 503],
+  ] as const) {
+    const time = clock();
+    const fetchText = createOfficialTextFetcher({
+      ...time,
+      fetch: async () => new Response("error", { status }),
+    });
+    await assert.rejects(fetchText(url), SourceRequestError);
+    assert.deepEqual(time.deadlines, status === 400 ? [25000] : [25000, 25000, 25000]);
+    assert.deepEqual(time.sleeps, status === 400 ? [] : [1500, 3000]);
+  }
+});

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createAnalysisSnapshot } from "./analysis-snapshot";
 import { readSnapshotFile } from "./snapshot-files";
 import { readSignalArchiveFile } from "./signal-archive";
@@ -23,5 +23,11 @@ if (!process.env.VITE_MONITOR_DATA_BASE_URL) {
     signalsManifestSha256: await digest(signalFile),
     generatedAt: new Date().toISOString(),
   });
-  await writeFolioEdition(".test-build/folio", snapshot, papers.papers, signals.records);
+  const folioEditionSha256 = await writeFolioEdition(
+    ".test-build/folio",
+    snapshot,
+    papers.papers,
+    signals.records,
+  );
+  await writeFile(".test-build/folio/deployment.json", JSON.stringify({ folioEditionSha256 }));
 }

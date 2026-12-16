@@ -23,6 +23,11 @@
   },
   "initialData": [
     {
+      "id": "folio-deployment",
+      "path": "deployment.json",
+      "kind": "file"
+    },
+    {
       "id": "folio-edition",
       "path": "folio-edition.json",
       "kind": "file"
@@ -543,6 +548,12 @@
         "gzipBytes": 5120,
         "fileRawBytes": 10240,
         "fileGzipBytes": 5120
+      },
+      "folio-deployment": {
+        "rawBytes": 2048,
+        "gzipBytes": 1024,
+        "fileRawBytes": 2048,
+        "fileGzipBytes": 1024
       }
     }
   },

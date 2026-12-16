@@ -1,5 +1,5 @@
 import "../styles/folio.css";
-import { loadFolio, loadEdition } from "../lib/folio-client";
+import { loadFolio, loadEdition, editionChanged } from "../lib/folio-client";
 import { startManifestPolling } from "../lib/manifest-polling";
 import { comparisonBounds, compareSource } from "../lib/analysis-comparison";
 
@@ -173,8 +173,8 @@ async function mount({ client, review: R, prior }) {
     entities = Object.entries(entity);
   const entityMap = new Map(),
     allAuthors = new Map();
-  const idFor = (kind, x) =>
-    kind + "_" + (kind === "p" ? x.id : kind === "r" ? x.id : kind === "g" ? x.key : x.url);
+  // Distinct news records can share a URL, and enrichment can replace it.
+  const idFor = (kind, x) => kind + "_" + (kind === "g" ? x.key : x.id);
   const authors = [];
   let ranked = [];
   const loaded = new Set();
@@ -248,6 +248,15 @@ async function mount({ client, review: R, prior }) {
     following = savedSet("follow");
   let collection = new Set();
   function reconcile() {
+    // The old URL index selected the last match. Never resolve a legacy key
+    // from the five homepage examples or discard an unrecognized bookmark.
+    if (loaded.has("news") && [...saved].some((k) => k.startsWith("n_https://"))) {
+      const old = new Map(N.map((item) => ["n_" + item.url, item.uid]));
+      if ([...saved].some((key) => old.has(key))) {
+        saved = new Set([...saved].map((key) => old.get(key) ?? key));
+        sync();
+      }
+    }
     for (const k of saved) if (k.startsWith("p_")) saved.delete(k);
     const ids = new Set(collection);
     for (const p of P) {
@@ -324,6 +333,7 @@ async function mount({ client, review: R, prior }) {
   const logo = () =>
     `<button class="brand" data-a="go:home" aria-label="Imaging Folio home"><svg aria-hidden="true" viewBox="0 0 42 42" width="43" height="43"><path d="M2 28 21 18 40 28 21 38Z" fill="currentColor" opacity=".42"/><path d="M2 21 21 11 40 21 21 31Z" stroke="var(--paper)" stroke-width="1.5" fill="currentColor" opacity=".8"/><path d="M2 14 21 4 40 14 21 24Z" stroke="var(--paper)" stroke-width="1.4" fill="currentColor"/><path d="M13 14 21 10 29 14 21 18Z" fill="none" stroke="var(--paper)" stroke-width="1.55"/></svg><span>Imaging <em>Folio</em></span></button>`;
   function mast() {
+    const refresh = $("refreshEdition");
     $("mast").innerHTML =
       `<div class="masthead line between"><div class="line">${logo()}<div class="strap">Medical Image Analysis<br>Research Observatory</div></div>
  <div class="utilities"><button class="discover line" data-a="find" aria-label="Search the folio /">${I("search", 17)}<span>Search the folio</span><kbd>/</kbd></button><span class="divider"></span>
@@ -334,6 +344,7 @@ async function mount({ client, review: R, prior }) {
    .join(
      "",
    )}</div><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
+    if (refresh) $("mast").prepend(refresh);
     $("foot").innerHTML =
       `<div class="line between wrap foot">${logo()}<span class="small mute">Medical image analysis · ${date} edition</span><div class="line">${workspace()}${btn("sources", "Data sources", "link")}${btn("rules", "Review criteria", "link")}</div></div>`;
   }
@@ -737,11 +748,18 @@ async function mount({ client, review: R, prior }) {
       following.has(x.name) ? "Following " + I("check", 14) : "Follow " + I("plus", 14),
       "btn " + (following.has(x.name) ? "onmark" : ""),
     );
+  function savedRecord(uid) {
+    const item = entityMap.get(uid);
+    if (item) return item;
+    // Selections rotate independently of the archive. Show these keys in
+    // Saved and its export even when the current edition has no display row.
+    const kind = uid[0],
+      title = uid.slice(2);
+    const url = kind === "g" && /^[\w.-]+\/[\w.-]+$/.test(title) ? "https://github.com/" + title : "";
+    return { uid, kind, title, url, unlisted: true };
+  }
   function savedView() {
-    const all = [...saved]
-      .reverse()
-      .map((k) => entityMap.get(k))
-      .filter(Boolean);
+    const all = [...saved].reverse().map(savedRecord);
     const list = all.filter((v) => S.saved === "all" || v.kind === S.saved);
     let menuItems = [
       ["all", "All", all.length],
@@ -764,6 +782,14 @@ async function mount({ client, review: R, prior }) {
       menu("saved", S.saved, menuItems, "tabs") +
       (list.length
         ? paginate("saved", list, (x) => {
+            if (x.unlisted) {
+              const archive = workspace({ p: "saved", g: "github", n: "news" }[x.kind], "Open archive");
+              const remove =
+                x.kind === "p"
+                  ? ""
+                  : ib("forget:" + encodeURIComponent(x.uid), "book", "Remove from saved", "marked", true);
+              return `<article class="feeditem"><div class="flex"><span class="meta">Outside this edition</span><h3 class="hardwrap">${external(x.url, x.title)}</h3>${archive}</div>${remove}</article>`;
+            }
             if (x.kind === "r")
               return `<article class="feeditem"><div class="flex">${tag(x.passAll)}<h3>${btn("topic:" + x.id, E(topic(x)), "")}</h3><p class="summary">${x.n[2]}</p></div>${mark(x)}</article>`;
             return x.kind === "p" ? paperCard(x, true) : x.kind === "n" ? newsCard(x) : repoCard(x);
@@ -1142,7 +1168,13 @@ async function mount({ client, review: R, prior }) {
       client
         .abstract(x)
         .then((text) => (dest.textContent = text || "No abstract was included in the source record."))
-        .catch(() => (dest.textContent = "Unable to load the abstract. Open the paper to read it online."));
+        .catch(async () => {
+          dest.textContent = "Unable to load the abstract. Open the paper to read it online.";
+          if (await checkEdition()) {
+            announceUpdate();
+            dest.innerHTML = btn("reload", "Load the new edition", "link");
+          }
+        });
     } else if (k === "g") {
       const linked = R.filter((r) => r.code.some((c) => lower(c.name) === lower(x.key)));
       const history = linked[0]?.code.find((c) => lower(c.name) === lower(x.key));
@@ -1231,6 +1263,11 @@ async function mount({ client, review: R, prior }) {
       await ensure(["papers", "repos", "news"]);
       matches.innerHTML = findResults(field.value);
     } catch {
+      if (await checkEdition()) {
+        announceUpdate();
+        matches.innerHTML = btn("reload", "Load the new edition to search", "link");
+        return;
+      }
       matches.innerHTML =
         empty("Search unavailable", "Check your connection and try again.") + btn("retrysearch", "Try again");
     }
@@ -1252,17 +1289,15 @@ async function mount({ client, review: R, prior }) {
         ]
       : [
           ["Kind", "Title", "Date", "URL"],
-          ...[...saved]
-            .filter((k) => entityMap.has(k))
-            .map((k) => {
-              let x = entityMap.get(k);
-              return [
-                { p: "Paper", g: "Repository", r: "Topic", n: "News" }[x.kind],
-                x.kind === "r" ? topic(x) : x.title || x.key,
-                x.date || "2026-12-16",
-                x.url || "",
-              ];
-            }),
+          ...[...saved].map((k) => {
+            const x = savedRecord(k);
+            return [
+              { p: "Paper", g: "Repository", r: "Topic", n: "News" }[x.kind],
+              x.kind === "r" ? topic(x) : x.title || x.key,
+              x.date || (x.kind === "r" ? "2026-12-16" : ""),
+              x.url || "",
+            ];
+          }),
         ];
     const csv = list
       .map((row) =>
@@ -1318,13 +1353,17 @@ async function mount({ client, review: R, prior }) {
       try {
         await ensure(pending);
       } catch {
-        if (id === renderId)
-          $("main").innerHTML =
-            empty(
-              "This collection could not be loaded",
-              "The publication may have updated. Reload to get the latest edition.",
-            ) +
-            `<div class="actionbar">${btn("reload", "Reload edition", "btn primary")}${workspace()}</div>`;
+        // A catalog changed while this tab was open. Re-enter the requested
+        // route with one coherent edition, never mix rows across publications.
+        const changed = await checkEdition();
+        if (id !== renderId) return;
+        if (changed && !$("modal").open) return location.reload();
+        if (changed) announceUpdate();
+        $("main").innerHTML =
+          empty(
+            "This collection could not be loaded",
+            "The publication may have updated. Reload to get the latest edition.",
+          ) + `<div class="actionbar">${btn("reload", "Reload edition", "btn primary")}${workspace()}</div>`;
         return;
       }
       if (id !== renderId) return;
@@ -1420,31 +1459,38 @@ async function mount({ client, review: R, prior }) {
     await readCollection();
     if (!$("modal").open) render(false);
   });
-  startManifestPolling(async () => {
-    const next = await loadEdition();
-    if (next.fallback) return false;
-    const current = D.archive,
-      newer = next.edition.archive;
-    if (newer.collectedAt < current.collectedAt || newer.signalsGeneratedAt < current.signalsGeneratedAt)
-      return false;
-    if (
-      next.edition.asOf > D.asOf ||
-      newer.collectedAt > current.collectedAt ||
-      newer.signalsGeneratedAt > current.signalsGeneratedAt ||
-      client.fallback
-    ) {
-      // Never interrupt an active search, personal note or evidence dialog.
-      if (S.view === "home" && !$("modal").open && !window.scrollY) location.reload();
-      else if (!$("refreshEdition")) {
-        const link = document.createElement("button");
-        link.id = "refreshEdition";
-        link.className = "link";
-        link.textContent = "New edition available · Refresh";
-        link.onclick = () => location.reload();
-        $("mast").prepend(link);
-      }
+  let checked = client,
+    checking;
+  function checkEdition() {
+    if (!checking) {
+      checking = loadEdition(checked)
+        .then((next) => {
+          checked = next;
+          return editionChanged(client, next);
+        })
+        .catch(() => null)
+        .finally(() => {
+          checking = undefined;
+        });
     }
-    return true;
+    return checking;
+  }
+  function announceUpdate() {
+    if ($("refreshEdition")) return;
+    const link = document.createElement("button");
+    link.id = "refreshEdition";
+    link.className = "link";
+    link.textContent = "New edition available · Refresh";
+    link.onclick = () => location.reload();
+    $("mast").prepend(link);
+  }
+  startManifestPolling(async () => {
+    const changed = await checkEdition();
+    if (changed) {
+      if (S.view === "home" && !$("modal").open && !window.scrollY) location.reload();
+      else announceUpdate();
+    }
+    return changed !== null;
   });
   document.addEventListener("keydown", (e) => {
     if (
@@ -1465,6 +1511,10 @@ async function mount({ client, review: R, prior }) {
     if (!b) return;
     const [a, x, y] = b.dataset.a.split(":");
     switch (a) {
+      case "forget":
+        saved.delete(decodeURIComponent(x));
+        sync();
+        return render(false);
       case "reload":
         return location.reload();
       case "retrysearch":
