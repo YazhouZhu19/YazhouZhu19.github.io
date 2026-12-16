@@ -248,3 +248,38 @@ test("a manifest identifies exact publication bytes and excludes detailed source
   ])
     assert.throws(() => parseAnalysisManifest({ ...manifest, ...patch }));
 });
+
+test("period counts must be complete, possible and bound to the rule version", () => {
+  const snapshot = createAnalysisSnapshot(inputs());
+  const corruptions = [
+    (v: typeof snapshot) => {
+      delete v.result.comparison;
+    },
+    (v: typeof snapshot) => {
+      delete v.result.directions[0].comparison;
+    },
+    (v: typeof snapshot) => {
+      v.result.comparison!.recent.paper = v.result.totals.paper + 1;
+    },
+    (v: typeof snapshot) => {
+      v.result.directions[0].comparison!.previous.paper = 1;
+    },
+    (v: typeof snapshot) => {
+      v.result.comparison!.recent.paper = v.result.totals.paper;
+    },
+    (v: typeof snapshot) => {
+      v.result.version = "2026-11-16-v1";
+    },
+  ];
+  for (const corrupt of corruptions) {
+    const changed = structuredClone(snapshot);
+    corrupt(changed);
+    assert.throws(() => parseAnalysisSnapshot(changed));
+  }
+  snapshot.result.version = "2026-11-16-v1";
+  delete snapshot.result.comparison;
+  for (const direction of snapshot.result.directions) delete direction.comparison;
+  assert.deepEqual(parseAnalysisSnapshot(snapshot), snapshot);
+  const manifest = createAnalysisManifest(snapshot, JSON.stringify(snapshot));
+  assert.equal(parseAnalysisManifest(manifest).ruleVersion, snapshot.result.version);
+});

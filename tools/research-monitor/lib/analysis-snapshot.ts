@@ -7,7 +7,7 @@ export const ANALYSIS_SNAPSHOT_SCHEMA = "oevryn-analysis-v1";
 export const ANALYSIS_SNAPSHOT_MAX_BYTES = 8 * 1024 * 1024;
 export const ANALYSIS_MANIFEST_SCHEMA = "oevryn-analysis-manifest-v1";
 // Kept independent of the algorithm module so reading a summary does not load its rules.
-const ruleVersion = ANALYSIS_RULE_VERSION;
+const ruleVersion = z.enum([ANALYSIS_RULE_VERSION, "2026-11-16-v1"]);
 const directionIds = [
   "segmentation",
   "diagnosis",
@@ -44,6 +44,7 @@ const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const text = z.object({ zh: z.string().min(1).max(2000), en: z.string().min(1).max(2000) }).strict();
 const kinds = ["paper", "github", "news"] as const;
 const counts = z.object({ paper: count, github: count, news: count }).strict();
+const comparison = z.object({ previous: counts, recent: counts }).strict().optional();
 const ratio = z.number().finite().min(0).max(1);
 const evidence = z
   .object({
@@ -64,6 +65,7 @@ const direction = z
     id: z.string().min(1).max(100),
     label: text,
     counts,
+    comparison,
     shares: z.object({ paper: ratio, github: ratio, news: ratio }).strict(),
     score: ratio,
     mainstream: z.boolean(),
@@ -98,10 +100,11 @@ const niche = z
   .strict();
 const resultSchema = z
   .object({
-    version: z.literal(ruleVersion),
+    version: ruleVersion,
     historyTotal: count,
     windowStart: day,
     totals: counts,
+    comparison,
     unmatched: counts,
     excluded: counts,
     duplicates: counts,
@@ -168,8 +171,27 @@ const schema = z
       reject("Duplicate niche IDs");
     for (const kind of kinds)
       if (result.unmatched[kind] > result.totals[kind]) reject("Unmatched count exceeds its denominator");
+    const checkPeriods = (periods: typeof result.comparison, annual: typeof result.totals) => {
+      if (!!periods !== (result.version === ANALYSIS_RULE_VERSION))
+        reject("Period counts differ from rule version");
+      if (!periods || !result.comparison) return;
+      for (const k of kinds) {
+        const a = periods.previous[k],
+          b = periods.recent[k];
+        const total = result.comparison;
+        if (
+          a + b > annual[k] ||
+          a > total.previous[k] ||
+          b > total.recent[k] ||
+          annual[k] - a - b > result.totals[k] - total.previous[k] - total.recent[k]
+        )
+          reject("Period counts exceed their denominators");
+      }
+    };
+    checkPeriods(result.comparison, result.totals);
     const equalRatio = (a: number, b: number) => Math.abs(a - b) < 1e-12;
     for (const entry of result.directions) {
+      checkPeriods(entry.comparison, entry.counts);
       for (const kind of kinds) {
         if (entry.counts[kind] > result.totals[kind]) reject("Direction count exceeds its denominator");
         if (
@@ -227,7 +249,7 @@ const manifestSchema = z
     schema: z.literal(ANALYSIS_MANIFEST_SCHEMA),
     generatedAt: timestamp,
     asOf: day,
-    ruleVersion: z.literal(ruleVersion),
+    ruleVersion,
     snapshotSha256: hash,
     snapshotBytes: z.number().int().positive().max(ANALYSIS_SNAPSHOT_MAX_BYTES),
     sources: z

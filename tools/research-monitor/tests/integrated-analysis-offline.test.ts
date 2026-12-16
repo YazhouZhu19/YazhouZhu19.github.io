@@ -24,7 +24,7 @@ class Element {
   scrollIntoView() {}
 }
 
-function mount(history?: unknown) {
+function mount(history?: unknown, paperTrail?: string[]) {
   const els = new Map([...template.matchAll(/\bid="([^"]+)"/g)].map((m) => [m[1], new Element()]));
   const get = (id: string) => {
     const e = els.get(id);
@@ -79,6 +79,7 @@ function mount(history?: unknown) {
   const zeros = { paper: 0, github: 0, news: 0 };
   get("analysis-data").textContent = JSON.stringify({
     history,
+    paperTrail,
     result: {
       directions: [],
       niches: [niche("sufficient topic", "sufficient"), niche("pending topic", "pending")],
@@ -288,5 +289,22 @@ test("old snapshots without history retain the main view and accessible lexical 
   assert.equal(get("history-update").hidden, true);
   assert.equal(get("main-panel").hidden, false);
   assert.equal(get("lexical-section").open, true);
+  assert.match(get("niche-cards").innerHTML, /sufficient topic/);
+});
+
+test("paper trail filters lexical combinations without changing reviewed topics", () => {
+  const { get } = mount(historyFixture(), ["pending topic"]);
+  const history = get("history-cards").innerHTML;
+  get("trail-only").checked = true;
+  get("trail-only").handlers.get("change")!();
+  assert.match(get("niche-count").textContent, /匹配 1 个主题/);
+  assert.match(get("niche-cards").innerHTML, /pending topic/);
+  assert.doesNotMatch(get("niche-cards").innerHTML, /sufficient topic/);
+  assert.equal(get("history-cards").innerHTML, history);
+  get("niche-status").value = "sufficient";
+  get("niche-status").handlers.get("change")!();
+  assert.match(get("niche-count").textContent, /匹配 0 个主题/);
+  get("trail-only").checked = false;
+  get("trail-only").handlers.get("change")!();
   assert.match(get("niche-cards").innerHTML, /sufficient topic/);
 });

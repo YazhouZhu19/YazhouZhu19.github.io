@@ -5,16 +5,17 @@ import { analyzeResearch } from "../lib/integrated-analysis";
 import { analyzePaperCodeLinks } from "../lib/paper-code-links";
 import { readSignalArchiveFile } from "./signal-archive";
 import type { Paper } from "../lib/types";
-import { analyzeLongitudinalHistory } from "../lib/longitudinal-analysis";
+import history from "../data/analysis-history.json" with { type: "json" };
+import { inputSnapshotDay } from "./analysis-date";
+import { comparisonBounds, compareSource, hasPaperTrail } from "../lib/analysis-comparison";
 import { readHistoryPacks } from "./research-history-files";
 const data = await readSnapshotFile("data/papers.json");
 const signals = await readSignalArchiveFile("data/research-signals.json");
-const { packs, fingerprints } = await readHistoryPacks();
-const history = analyzeLongitudinalHistory({ packs, papers: data.papers as Paper[], asOf: "2026-11-17" });
+const { fingerprints } = await readHistoryPacks();
 const result = analyzeResearch({
   papers: data.papers as Paper[],
   signals: signals.records,
-  asOf: history.asOf,
+  asOf: inputSnapshotDay(data.collectedAt, signals.generatedAt),
 });
 const paperCodeLinks = analyzePaperCodeLinks({
   papers: data.papers as Paper[],
@@ -22,7 +23,19 @@ const paperCodeLinks = analyzePaperCodeLinks({
   asOf: result.asOf,
 });
 const payload = {
-  exportVersion: "2026-11-17-offline-v3",
+  exportVersion: "2026-12-16-offline-v4",
+  paperStatus: data.status,
+  bounds: comparisonBounds(result.asOf),
+  comparisons: Object.fromEntries(
+    result.directions.map((d) => [
+      d.id,
+      (["paper", "github", "news"] as const).map((kind) => ({
+        kind,
+        ...compareSource(d.comparison!, result.comparison!, kind),
+      })),
+    ]),
+  ),
+  paperTrail: result.niches.filter(hasPaperTrail).map((n) => n.id),
   history,
   historyFingerprints: fingerprints,
   result,

@@ -163,3 +163,35 @@ for (const theme of ["light", "dark"] as const) {
     });
   });
 }
+
+test("the temporary window comparison action never changes desktop filter widths", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await context.route("**/signals-v2/shards/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto("./#/github");
+    const toolbar = page.locator(".github-signals .source-filter-toolbar");
+    const compare = toolbar.getByRole("button", {
+      name: /比较相邻时间窗|正在准备窗口比较|Compare adjacent windows|Preparing window comparison/,
+    });
+    await expect(compare).toBeVisible();
+    const initial = await filterLayout(page, "github");
+    if (await compare.isEnabled()) await compare.click();
+    await expect(compare).toBeDisabled();
+    expect((await filterLayout(page, "github")).primary).toEqual(initial.primary);
+    release();
+    await expect(compare).toBeHidden();
+    expect((await filterLayout(page, "github")).primary).toEqual(initial.primary);
+  } finally {
+    release();
+  }
+});

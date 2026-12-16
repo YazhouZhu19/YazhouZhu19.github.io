@@ -401,6 +401,13 @@
     min-height: 44px;
     white-space: nowrap;
   }
+  /* The temporary comparison action must not resize the four filters or reset column. */
+  @media (min-width: 1201px) {
+    .source-signals .source-filter-toolbar > button + button {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
   .source-search-controls {
     margin-top: var(--space-15);
     padding-top: var(--space-12);
