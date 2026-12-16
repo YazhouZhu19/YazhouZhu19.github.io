@@ -1,4 +1,18 @@
-# Independent web and data publication
+# Imaging Folio releases
+
+The [data repository](https://github.com/YazhouZhu19/imaging-folio-data) collects the public datasets, archives the records and evidence, computes the rule analysis and publishes a verified edition. It runs independently and never checks out this site. The [public manifest](https://yazhouzhu19.github.io/imaging-folio-data/deployment.json) records the source commit, counts and content hashes.
+
+The website uses the latest public data endpoint. Its Pages workflow packages the precomputed catalogs, abstracts and analysis as a matched fallback from a single retained edition. It has read-only access to repository contents. For old URLs the release additionally copies the immutable compatibility snapshot from [the tagged archive](https://github.com/YazhouZhu19/imaging-folio-data/tree/41ede585e2641db2b2667170f9e2be89478a1fa9). All 514 paths and file hashes must match. Current data never uses those frozen URLs.
+
+## Local builds
+
+From `tools/research-monitor` use Node 22.13 or newer, `npm ci` and `npm run build`. For offline builds set `MONITOR_WEB_DATA_DIR` to an absolute path to the data repository's `published` directory. The UI stores its own release SHA and the data SHA separately.
+
+CI supplies a fixed real-world snapshot only for regression tests. On a fresh checkout, copy the contents of `tools/research-monitor/data/` from the data repository's tag `archive/folio-cutover-2026-12-17` to the same directory here to run `npm test`. The sole tracked file there, `analysis-history.json`, is the unchanged historical review used by the advanced UI. The raw files are ignored. Use `npm run e2e` for the offline fixture browser suite and `npm run build:full` only for local archive regression tests. Production CI removes its temporary raw fixtures before building the site.
+
+## Historical release notes before the December 2026 cutover
+
+These notes document previous storage decisions. The data repository's [current workflow](https://github.com/YazhouZhu19/imaging-folio-data/actions/workflows/publish-data.yml) replaces all earlier collection and publication instructions.
 
 The 2026-11-04 sync generated 831,504,794 bytes and was correctly stopped by the 800 MB publication cap. The last public snapshot was collected on 2026-10-25 UTC (2026-10-26 Asia/Shanghai). Replicating v1/v2/v3, flat and sharded signals, and preceding generations into every web release caused the growth.
 

@@ -340,11 +340,14 @@ export async function measureBuild(root: string, config: BudgetConfig): Promise<
   return report;
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  if (args.some((arg) => arg !== "--report-only"))
-    throw new Error("Usage: tsx scripts/measure-budget.ts [--report-only]");
+export async function runBudget(webOnly: boolean, reportOnly = false) {
   const config: BudgetConfig = JSON.parse(await readFile("budget.json", "utf8"));
+  if (webOnly) {
+    // Only the data publication deploys the full archive and the advanced overview.
+    // Keep the exact same limits for every file shipped by the web project.
+    config.optionalData = config.optionalData?.filter((d) => !["papers", "paper-overview"].includes(d.id));
+    delete config.paperGrowth;
+  }
   const report = await measureBuild("dist", config);
   await writeFile("dist/budget-report.json", JSON.stringify(report, null, 2) + "\n");
   console.table(
@@ -373,12 +376,16 @@ async function main() {
   console.log(`Report: dist/budget-report.json (${report.compression})`);
   if (report.violations.length > 0) {
     for (const violation of report.violations) console.error(`Budget: ${violation}`);
-    if (!args.includes("--report-only")) process.exitCode = 1;
+    if (!reportOnly) process.exitCode = 1;
   } else console.log("All resource and startup budgets passed.");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
+  const args = process.argv.slice(2);
+  if (args.some((arg) => arg !== "--report-only"))
+    throw new Error("Usage: tsx scripts/measure-budget.ts [--report-only]");
+  const metadata = JSON.parse(await readFile("dist/deployment.json", "utf8"));
+  runBudget(metadata.role === "web", args.includes("--report-only")).catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   });

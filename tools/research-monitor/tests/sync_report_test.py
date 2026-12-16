@@ -1,8 +1,6 @@
-import fnmatch
 import hashlib
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -360,27 +358,22 @@ class SyncReportTests(unittest.TestCase):
         self.assertIn("`a\\|b 'injected'`", render_summary(report))
 
 
-class SyncWorkflowPolicyTests(unittest.TestCase):
-    def test_trigger_scope_and_diagnostic_upload(self):
-        root = Path(__file__).resolve().parents[3]
-        text = (root / '.github/workflows/research-monitor-sync.yml').read_text()
-        paths_block = text.split('    paths:\n', 1)[1].split('\n\n', 1)[0]
-        paths = re.findall(r"      - '([^']+)'", paths_block)
-        for path in ['styles/news-events.css', 'components/news-events.tsx', 'docs/UI.md']:
-            self.assertFalse(any(fnmatch.fnmatch('tools/research-monitor/' + path, pattern) for pattern in paths))
-        for path in ['lib/collect-signals.ts', 'scripts/collect.ts', 'data/papers.json', 'package-lock.json', 'budget.json']:
-            self.assertTrue(any(fnmatch.fnmatch('tools/research-monitor/' + path, pattern) for pattern in paths))
-        self.assertIn("cron: '23 * * * *'", text)
-        self.assertIn('  workflow_dispatch:', text)
-        self.assertNotIn('continue-on-error:', text)
-        self.assertIn('name: Summarize sync diagnostics\n        if: always()', text)
-        self.assertIn('name: Retain sync diagnostics\n        if: always()', text)
-        upload = text.split('      - name: Retain sync diagnostics', 1)[1]
-        self.assertRegex(upload, r'actions/upload-artifact@[a-f0-9]{40}')
-        self.assertIn('research-sync-diagnostics/summary.json', upload)
-        self.assertIn('dist/budget-report.json', upload)
-        self.assertNotIn('/data/', upload)
-        self.assertNotIn('**', upload)
+class IndependentWebReleaseTests(unittest.TestCase):
+    def test_web_cannot_collect_or_commit_archives(self):
+        workflows = Path(__file__).resolve().parents[3] / '.github/workflows'
+        self.assertFalse((workflows / 'research-monitor-sync.yml').exists())
+        pages = (workflows / 'research-monitor-pages.yml').read_text()
+        self.assertIn('contents: read', pages)
+        self.assertIn('npm run build:web', pages)
+        self.assertIn('MONITOR_REQUIRE_LEGACY:', pages)
+        self.assertIn('https://yazhouzhu19.github.io/imaging-folio-data/', pages)
+        self.assertIn('MONITOR_WEB_DATA_DIR:', pages)
+        self.assertNotIn('tools/research-monitor/data', pages)
+        for token in ('contents: write', 'npm run collect', 'npm run build:full',
+                      'git push', 'schedule:', '/oevryn-data/'):
+            self.assertNotIn(token, pages)
+        self.assertRegex(pages, r'ref: [a-f0-9]{40}')
+        self.assertIn('persist-credentials: false', pages)
 
 
 if __name__ == '__main__':

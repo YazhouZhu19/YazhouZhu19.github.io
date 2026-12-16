@@ -11,3 +11,10 @@ test-results/
 playwright-report/
 
 .site-publication/
+
+# Production ingestion and canonical source archives live in imaging-folio-data.
+/data/papers.json
+/data/papers/
+/data/research-signals.json
+/data/research-signals/
+/data/research-history/

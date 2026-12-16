@@ -5,7 +5,6 @@ on:
     paths:
       - 'tools/research-monitor/**'
       - '.github/workflows/research-monitor-ci.yml'
-      - '.github/workflows/research-monitor-sync.yml'
       - '.github/workflows/research-monitor-pages.yml'
   workflow_dispatch:
 
@@ -28,6 +27,37 @@ jobs:
       - name: Check out proposed changes
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Locate the original data repository by its permanent GitHub ID
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="$(gh api repositories/1446058245 --jq '.full_name')"
+          test "${name%/*}" = YazhouZhu19
+          echo "repository=$name" >> "$GITHUB_OUTPUT"
+      - name: Check out the frozen public compatibility files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ steps.source.outputs.repository }}
+          ref: 41ede585e2641db2b2667170f9e2be89478a1fa9
+          persist-credentials: false
+          path: .archive
+          sparse-checkout: |
+            compatibility/research-monitor/data
+            tools/research-monitor/data
+            published/data/folio-abstracts
+      - name: Restore old URLs from the immutable archive
+        working-directory: .
+        run: |
+          test ! -e research-monitor/data
+          mkdir -p research-monitor
+          mv .archive/compatibility/research-monitor/data research-monitor/data
+      - name: Supply test-only source fixtures from the pinned release
+        working-directory: .
+        run: |
+          test "$(git -C .archive rev-parse HEAD:tools/research-monitor/data)" = 2f5857ef20ce329ac0bbe32d14dabb868b32cf0e
+          cmp tools/research-monitor/data/analysis-history.json .archive/tools/research-monitor/data/analysis-history.json
+          cp -R .archive/tools/research-monitor/data/. tools/research-monitor/data/
       - name: Set up Node
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
@@ -47,20 +77,18 @@ jobs:
           npm run format:check
           python3 -m unittest discover -s tests -p '*_test.py'
 
-      - name: Build and enforce resource budgets
+      - name: Build the web client from a precomputed edition, without source archives
+        env:
+          MONITOR_WEB_DATA_DIR: ${{ github.workspace }}/.archive/published
+          VITE_MONITOR_DATA_BASE_URL: https://yazhouzhu19.github.io/imaging-folio-data/
+          MONITOR_SOURCE_REVISION: ${{ github.sha }}
+          MONITOR_REQUIRE_LEGACY: '1'
         run: |
-          node --import tsx scripts/compact-archive.ts
-          npm run build
-          node --import tsx scripts/check-analysis-publication.ts
+          mkdir "$RUNNER_TEMP/web-test-data"
+          mv data/{papers,papers.json,research-signals,research-signals.json,research-history} "$RUNNER_TEMP/web-test-data/"
+          npm run build:web
           npm run measure
-          site_bytes="$(du -sb dist | cut -f1)"
-          if [ "$site_bytes" -gt 800000000 ]; then
-            echo "::error::Generated site is $site_bytes bytes, exceeding the 800 MB publication budget."
-            exit 1
-          fi
-          echo "Publication apparent size: $site_bytes bytes (limit 800000000)." >> "$GITHUB_STEP_SUMMARY"
-          VITE_MONITOR_DATA_BASE_URL=https://yazhouzhu19.github.io/oevryn-data/ node --import tsx scripts/assemble-site.ts
-
+          node --import tsx scripts/assemble-site.ts
       - name: Evaluate frozen relevance evidence
         id: evaluate
         run: node --import tsx scripts/eval-classifier.ts
