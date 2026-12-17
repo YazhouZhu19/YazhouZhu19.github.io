@@ -59,7 +59,7 @@ button:focus-visible { outline: 2px solid var(--link); outline-offset: 3px }
 .publication-list { border-top: 1px solid var(--line) }
 .publication {
   display: grid;
-  grid-template-columns: 32% minmax(0, 1fr);
+  grid-template-columns: 34% minmax(0, 1fr);
   gap: clamp(20px, 3vw, 32px);
   align-items: center;
   padding: 24px 0;
@@ -77,7 +77,7 @@ button:focus-visible { outline: 2px solid var(--link); outline-offset: 3px }
   cursor: zoom-in;
   background: #fff;
 }
-.paper-figure img { display: block; width: 100%; height: auto; max-height: 164px; object-fit: contain }
+.paper-figure img { display: block; width: 100%; height: auto; max-height: 187px; object-fit: contain }
 .paper-figure:hover, .paper-figure:focus-visible { border-color: #81afcd; box-shadow: 0 2px 10px #1138570d }
 .authors span, .venue span { white-space: nowrap }
 .paper-info h3 { text-wrap: balance; hyphens: none; font-size: 17px; line-height: 1.35; margin-bottom: 7px }
@@ -93,10 +93,10 @@ button:focus-visible { outline: 2px solid var(--link); outline-offset: 3px }
 /* Enlarged figures */
 html:has(#figure-viewer[open]) { overflow: hidden }
 #figure-viewer {
-  width: min(1120px, 94vw);
+  width: min(1440px, 96vw);
   max-width: none;
-  max-height: 92vh;
-  max-height: 92dvh;
+  max-height: 95vh;
+  max-height: 95dvh;
   padding: 0;
   color: var(--ink);
   background: white;
@@ -106,15 +106,38 @@ html:has(#figure-viewer[open]) { overflow: hidden }
   overscroll-behavior: contain;
 }
 #figure-viewer::backdrop { background: rgb(12 26 38 / 70%) }
-.viewer-controls { position: sticky; top: 0; background: white; padding: 10px 14px; gap: 10px; font-size: 14px }
-.viewer-controls button { width: 38px; height: 38px; font-size: 18px }
+.viewer-controls { position: sticky; top: 0; z-index: 1; background: white; padding: 10px 14px; gap: 8px; font-size: 14px; flex-wrap: nowrap }
+.viewer-controls button { width: 40px; height: 40px; font-size: 18px; flex-shrink: 0 }
+.viewer-controls button:disabled { cursor: default; opacity: .42 }
 .viewer-count { min-width: 3.6em; text-align: center; font-variant-numeric: tabular-nums }
-.original-link { margin-left: auto; margin-right: 8px }
-#figure-viewer figure { margin: 0; padding: 10px 26px 22px }
-.viewer-image img { display: block; margin: auto; width: 100%; height: auto; max-height: 58vh; max-height: 58dvh; object-fit: contain }
-#figure-viewer figcaption { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px }
-#figure-viewer h3 { margin: 0 0 5px; font-size: 17px }
+.zoom-controls { display: flex; align-items: center; margin: 0 auto; gap: 4px }
+.zoom-controls .fit-figure { width: 50px; font-size: 14px; font-variant-numeric: tabular-nums }
+.original-link { margin-right: 8px; min-height: 40px }
+#figure-viewer figure { margin: 0; padding: 8px 24px 18px }
+.viewer-image {
+  overflow: auto;
+  margin: auto;
+  max-height: 68vh;
+  max-height: 68dvh;
+  overscroll-behavior: contain;
+  cursor: zoom-in;
+  text-align: center;
+  user-select: none;
+}
+.viewer-image:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
+.viewer-image.small-source { max-width: 540px }
+.viewer-image.zoomed { cursor: grab }
+.viewer-image.zoomed:active { cursor: grabbing }
+.viewer-image img { display: block; max-width: none; height: auto; margin: auto; -webkit-user-drag: none }
+.load-status { margin: 10px 0 0; color: #526271; text-align: center; font-size: 14px }
+.load-status button { cursor: pointer; color: var(--link); font: inherit; background: transparent; border: none; text-decoration: underline }
+#figure-viewer figcaption { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px }
+#figure-viewer h3 { margin: 0 0 4px; font-size: 17px }
 #figure-caption { color: #526271; font-size: 14px; margin: 0 }
+.model-key:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 14px; margin: 14px 0 0 }
+.model-key div { border-left: 2px solid #b9d7ef; padding-left: 12px }
+.model-key dt { font-weight: 700 }
+.model-key dd { margin: 0; color: #526271 }
 
 @media (max-width: 700px) {
   .publication-header h2 { grid-column: 1 / -1 }
@@ -126,8 +149,14 @@ html:has(#figure-viewer[open]) { overflow: hidden }
   .paper-info h3 { font-size: 16px }
   .paper-links { gap: 3px 20px; font-size: 14px }
   .paper-links a { min-height: 30px }
-  .viewer-controls { padding: 9px; gap: 6px; font-size: 13px }
-  .original-link { margin-right: 2px }
+  .viewer-controls { padding: 6px; gap: 3px; font-size: 12px }
+  .viewer-controls button, .original-link { width: clamp(32px, 10vw, 40px); height: 42px }
+  .zoom-controls { gap: 2px }
+  .zoom-controls .fit-figure { width: 38px; font-size: 12px }
+  .original-link { margin-right: 0; font-size: 16px }
+  .original-link span { display: none }
+  .model-key:not([hidden]) { grid-template-columns: 1fr; gap: 8px; font-size: 13px }
+  #figure-viewer { width: 98vw }
   #figure-viewer figure { padding: 6px 12px 18px }
   #figure-viewer h3 { font-size: 15px }
   #figure-caption { font-size: 13px }
