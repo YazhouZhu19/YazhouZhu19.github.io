@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="3624" height="1384" viewBox="0 0 1812 692" role="img" aria-labelledby="title desc">
+  <title id="title">MR image denoising with a deep neural regularizer driven by image prior</title>
+  <desc id="desc">Vector redraw of Figure 1, Zhu et al., IEEE DSAA 2020.
+    Five down-sampling blocks reduce the resolution from 256 × 256 to 8 × 8.
+    A direct skip connection joins the two 8 × 8 maps. Five up-sampling blocks
+    restore the initial resolution. The four connections at 16, 32, 64 and 128
+    copy and add the encoder features to the decoder features.</desc>
+  <defs>
+    <style>
+      text { font-family: Calibri, "Carlito", Arial, sans-serif; fill: #101317;
+             font-weight: 500; font-size: 20px; text-anchor: middle; font-variant-numeric: tabular-nums }
+      .heading { font-size: 29px; font-weight: 700 }
+      .section { font-size: 28px }
+      .channels text { font-size: 17px }
+      .map { stroke: #d9d9d9; stroke-width: 1.5; stroke-linejoin: round }
+      .red .front { fill: #f00 }
+      .red .top { fill: #f66 }
+      .red .side { fill: #c00 }
+      .blue .front { fill: #4b77ca }
+      .blue .top { fill: #96b1e6 }
+      .blue .side { fill: #365ba4 }
+      .blue-light .front { fill: #2f7abd }
+      .blue-light .top { fill: #6eade2 }
+      .blue-light .side { fill: #255c92 }
+      .down { fill: #b6caea }
+      .up { fill: #ffc000 }
+      .skip { fill: #a5a5a5 }
+      .wire { stroke: #a5a5a5; stroke-width: 9; fill: none }
+      .bracket { fill: none; stroke: #bfc2c6; stroke-width: 1.6 }
+      .legend text { text-anchor: start; font-size: 23px }
+    </style>
+    <path id="arrow" d="M-15-6H-3V-13L15 0-3 13V6H-15Z"/>
+    <path id="end" d="M-9-30H9L0 0Z" class="skip"/>
+    <g id="add" stroke="#151515" stroke-width="1.8" fill="white">
+      <circle r="16"/>
+      <path d="M-16 0H16M0-16V16"/>
+    </g>
+  </defs>
+  <rect width="1812" height="692" fill="white"/>
+
+  <!-- Four copy-and-add connections join corresponding spatial resolutions. -->
+  <g id="copy-and-add">
+    <g id="skip-128">
+      <path class="wire" d="M264 238V66H1314M1396 66H1556V199"/>
+      <use xlink:href="#add" x="1355" y="66"/>
+      <use xlink:href="#end" x="1556" y="224"/>
+    </g>
+    <g id="skip-64">
+      <path class="wire" d="M370 281V151H1120M1208 151H1431V248"/>
+      <use xlink:href="#add" x="1164" y="151"/>
+      <use xlink:href="#end" x="1431" y="273"/>
+    </g>
+    <g id="skip-32">
+      <path class="wire" d="M487 310V226H1060M1152 226H1285V296"/>
+      <use xlink:href="#add" x="1106" y="226"/>
+      <use xlink:href="#end" x="1285" y="321"/>
+    </g>
+    <g id="skip-16">
+      <path class="wire" d="M614 357V304H955M1031 304H1088V341"/>
+      <use xlink:href="#add" x="993" y="304"/>
+      <use xlink:href="#end" x="1088" y="366"/>
+    </g>
+  </g>
+
+  <g id="encoder" class="red">
+    <text x="61" y="369" class="heading">Input</text>
+    <g id="enc-256" class="map">
+      <path class="top" d="M146 287 185 198H193L154 287Z"/>
+      <path class="side" d="M154 287 193 198V393L154 482Z"/>
+      <path class="front" d="M146 287H154V482H146Z"/>
+    </g>
+    <g id="enc-128" class="map">
+      <path class="top" d="M218 323 249 252H279L248 323Z"/>
+      <path class="side" d="M248 323 279 252V409L248 480Z"/>
+      <path class="front" d="M218 323H248V480H218Z"/>
+    </g>
+    <g id="enc-64" class="map">
+      <path class="top" d="M322 352 347 294H393L368 352Z"/>
+      <path class="side" d="M368 352 393 294V421L368 479Z"/>
+      <path class="front" d="M322 352H368V479H322Z"/>
+    </g>
+    <g id="enc-32" class="map">
+      <path class="top" d="M430 371 449 327H517L498 371Z"/>
+      <path class="side" d="M498 371 517 327V424L498 468Z"/>
+      <path class="front" d="M430 371H498V468H430Z"/>
+    </g>
+    <g id="enc-16" class="map">
+      <path class="top" d="M551 401 565 371H670L656 401Z"/>
+      <path class="side" d="M656 401 670 371V438L656 468Z"/>
+      <path class="front" d="M551 401H656V468H551Z"/>
+    </g>
+    <g id="enc-8" class="map">
+      <path class="top" d="M708 419 717 398H857L848 419Z"/>
+      <path class="side" d="M848 419 857 398V445L848 466Z"/>
+      <path class="front" d="M708 419H848V466H708Z"/>
+    </g>
+    <g id="encoder-sizes">
+      <text transform="translate(140 377) rotate(-90)">256×256</text>
+      <text transform="translate(240 401) rotate(-90)">128×128</text>
+      <text transform="translate(352 415) rotate(-90)">64×64</text>
+      <text transform="translate(471 419) rotate(-90)">32×32</text>
+      <text transform="translate(611 434) rotate(-90)">16×16</text>
+      <text transform="translate(785 443) rotate(-90)" textLength="31" lengthAdjust="spacingAndGlyphs">8×8</text>
+    </g>
+    <g id="downsampling" class="channels down">
+      <use xlink:href="#arrow" transform="translate(201 417) scale(.82 1)"/><text x="199" y="446" textLength="24" lengthAdjust="spacingAndGlyphs">n=8</text>
+      <use xlink:href="#arrow" x="302" y="418"/><text x="299" y="447" textLength="31" lengthAdjust="spacingAndGlyphs">n=16</text>
+      <use xlink:href="#arrow" x="411" y="419"/><text x="409" y="450" textLength="31" lengthAdjust="spacingAndGlyphs">n=32</text>
+      <use xlink:href="#arrow" x="534" y="422"/><text x="531" y="453" textLength="31" lengthAdjust="spacingAndGlyphs">n=64</text>
+      <use xlink:href="#arrow" x="689" y="427"/><text x="686" y="457" textLength="37" lengthAdjust="spacingAndGlyphs">n=128</text>
+    </g>
+    <path class="bracket" d="M145 499C145 524 185 537 218 537H771C806 537 845 524 845 499"/>
+    <text x="495" y="528" class="section">Encoder</text>
+  </g>
+
+  <use id="skip-8" xlink:href="#arrow" transform="translate(872 422) scale(.84 1)" class="skip"/>
+
+  <g id="decoder">
+    <g class="blue">
+      <g id="dec-8" class="map">
+        <path class="top" d="M887 424 896 403H942L933 424Z"/>
+        <path class="side" d="M933 424 942 403V451L933 472Z"/>
+        <path class="front" d="M887 424H933V472H887Z"/>
+      </g>
+      <g id="dec-16" class="map">
+        <path class="top" d="M984 405 998 374H1166L1152 405Z"/>
+        <path class="side" d="M1152 405 1166 374V441L1152 472Z"/>
+        <path class="front" d="M984 405H1152V472H984Z"/>
+      </g>
+      <g id="dec-32" class="map">
+        <path class="top" d="M1204 376 1223 332H1352L1333 376Z"/>
+        <path class="side" d="M1333 376 1352 332V429L1333 473Z"/>
+        <path class="front" d="M1204 376H1333V473H1204Z"/>
+      </g>
+      <g id="dec-64" class="map">
+        <path class="top" d="M1382 344 1406 286H1475L1451 344Z"/>
+        <path class="side" d="M1451 344 1475 286V413L1451 471Z"/>
+        <path class="front" d="M1382 344H1451V471H1382Z"/>
+      </g>
+    </g>
+    <g class="blue-light">
+      <g id="dec-128" class="map">
+        <path class="top" d="M1506 318 1537 247H1586L1555 318Z"/>
+        <path class="side" d="M1555 318 1586 247V404L1555 475Z"/>
+        <path class="front" d="M1506 318H1555V475H1506Z"/>
+      </g>
+      <g id="dec-256" class="map" transform="translate(12)">
+        <path class="top" d="M1602 285 1641 196H1657L1618 285Z"/>
+        <path class="side" d="M1618 285 1657 196V390L1618 479Z"/>
+        <path class="front" d="M1602 285H1618V479H1602Z"/>
+      </g>
+    </g>
+    <g id="decoder-sizes">
+      <text transform="translate(917 448) rotate(-90)" textLength="31" lengthAdjust="spacingAndGlyphs">8×8</text>
+      <text transform="translate(1075 438) rotate(-90)">16×16</text>
+      <text transform="translate(1275 424) rotate(-90)">32×32</text>
+      <text transform="translate(1423 407) rotate(-90)">64×64</text>
+      <text transform="translate(1537 396) rotate(-90)">128×128</text>
+      <text transform="translate(1688 356) rotate(-90)">256×256</text>
+    </g>
+    <g id="upsampling" class="channels up">
+      <use xlink:href="#arrow" x="963" y="422"/><text x="962" y="456" textLength="37" lengthAdjust="spacingAndGlyphs">n=128</text>
+      <use xlink:href="#arrow" x="1184" y="418"/><text x="1183" y="454" textLength="31" lengthAdjust="spacingAndGlyphs">n=64</text>
+      <use xlink:href="#arrow" transform="translate(1367 416) scale(.84 1)"/><text x="1365" y="455" textLength="29" lengthAdjust="spacingAndGlyphs">n=32</text>
+      <use xlink:href="#arrow" x="1489" y="419"/><text x="1487" y="452" textLength="31" lengthAdjust="spacingAndGlyphs">n=16</text>
+      <use xlink:href="#arrow" x="1597" y="417"/><text x="1592" y="450" textLength="24" lengthAdjust="spacingAndGlyphs">n=8</text>
+    </g>
+    <text x="1752" y="360" class="heading">Output</text>
+    <path class="bracket" d="M885 499C885 524 924 537 958 537H1545C1578 537 1618 524 1618 499"/>
+    <text x="1251" y="528" class="section">Decoder</text>
+  </g>
+
+  <g id="legend" class="legend">
+    <use xlink:href="#arrow" x="578" y="598" class="down"/>
+    <text x="600" y="606">: Down-sampling block</text>
+    <use xlink:href="#arrow" x="895" y="598" class="up"/>
+    <text x="917" y="606">: Up-sampling block</text>
+    <use xlink:href="#arrow" x="578" y="652" class="skip"/>
+    <text x="600" y="660">: Skip connection</text>
+    <path class="skip" d="M805 646H872V640L900 652 872 664V658H805Z"/>
+    <use xlink:href="#add" x="841" y="652"/>
+    <text x="911" y="660">: Skip connection, copy and add</text>
+  </g>
+</svg>
