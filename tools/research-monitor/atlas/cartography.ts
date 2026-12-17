@@ -1,4 +1,5 @@
-import { geoDistance, geoEquirectangular, geoInterpolate, geoOrthographic, geoPath } from "d3-geo";
+import { axes, drawFlat, drawGlobe, xyz } from "./motion";
+import { geoDistance, geoEquirectangular, geoInterpolate, geoOrthographic } from "d3-geo";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import type { City, Hub, Link, Metric } from "./model";
 
@@ -43,7 +44,6 @@ export function targetCamera({ focus, partner, flat, cities }: Scene): Camera {
 }
 export type Frame = { w: number; h: number; scale: number; cx: number; cy: number; dpr: number };
 
-const sphere = { type: "Sphere" as const };
 export const colors = { papers: "#00ec86", institutions: "#14dfff", teams: "#ffa251" };
 const tau = Math.PI * 2;
 function disk(
@@ -100,14 +100,46 @@ export function fitCanvas(c: HTMLCanvasElement, f: Frame) {
   return ctx;
 }
 
+// Lighting is independent of orientation. Reuse two small textures as the
+// camera pans or zooms instead of evaluating full-screen gradients per frame.
+let sky: { back: HTMLCanvasElement; front: HTMLCanvasElement } | undefined;
+function atmosphere() {
+  if (sky) return sky;
+  const back = document.createElement("canvas"),
+    front = document.createElement("canvas");
+  const r = 300,
+    c = r * 1.13;
+  back.width = back.height = Math.round(c * 2);
+  front.width = front.height = r * 2;
+  const ctx = back.getContext("2d")!;
+  const glow = ctx.createRadialGradient(c, c, r * 0.99, c, c, c);
+  glow.addColorStop(0, "#2361943d");
+  glow.addColorStop(1, "#20345e00");
+  disk(ctx, c, c, c, glow);
+  const ocean = ctx.createLinearGradient(0, c - r, 0, c + r);
+  ocean.addColorStop(0, "#192038");
+  ocean.addColorStop(0.3, "#2c373f");
+  ocean.addColorStop(0.76, "#25303a");
+  ocean.addColorStop(1, "#151d2b");
+  disk(ctx, c, c, r, ocean);
+  const light = front.getContext("2d")!;
+  const shading = light.createRadialGradient(r, r, r * 0.57, r, r, r);
+  shading.addColorStop(0, "#00010b00");
+  shading.addColorStop(0.86, "#01031326");
+  shading.addColorStop(1, "#03051899");
+  disk(light, r, r, r, shading);
+  sky = { back, front };
+  return sky;
+}
 export function drawGeography(
   ctx: CanvasRenderingContext2D,
   world: World,
   flat: boolean,
   cam: Camera,
   f: Frame,
+  moving = false,
 ) {
-  const { cx, cy, w, h, scale: r } = f;
+  const { cx, cy, scale: r } = f;
   const projection = (
     flat
       ? geoEquirectangular().center([0, cam.lat]).rotate([-cam.lon, 0])
@@ -115,54 +147,21 @@ export function drawGeography(
   )
     .translate([cx, cy])
     .scale(r)
-    .precision(0.5)
-    .clipExtent([
-      [-4, -4],
-      [w + 4, h + 4],
-    ]);
-  const path = geoPath(projection, ctx);
-  if (!flat) {
-    const glow = ctx.createRadialGradient(cx, cy, r * 0.99, cx, cy, r * 1.13);
-    glow.addColorStop(0, "#2361943d");
-    glow.addColorStop(1, "#20345e00");
-    disk(ctx, cx, cy, r * 1.13, glow);
+    .precision(moving ? 0 : 0.5);
+  if (flat) {
+    drawFlat(ctx, world, cam, f, moving);
+    return projection;
   }
+  const sky = atmosphere();
+  const width = r * 2.26;
+  ctx.drawImage(sky.back, cx - width / 2, cy - width / 2, width, width);
   ctx.save();
-  ctx.beginPath();
-  path(sphere);
-  ctx.clip();
-  const ocean = ctx.createLinearGradient(0, cy - r, 0, cy + r);
-  ocean.addColorStop(0, "#192038");
-  ocean.addColorStop(0.3, "#2c373f");
-  ocean.addColorStop(0.76, "#25303a");
-  ocean.addColorStop(1, "#151d2b");
-  ctx.fillStyle = flat ? "#222d36" : ocean;
-  ctx.fillRect(0, 0, w, h);
-  const land = "#101114";
   ctx.lineJoin = "round";
   ctx.lineWidth = 0.65;
-  for (const ft of world.features) {
-    ctx.beginPath();
-    path(ft);
-    if (ft.properties.kind === "lake") {
-      ctx.fillStyle = "#28323d";
-      ctx.strokeStyle = "#AACECB26";
-    } else {
-      ctx.fillStyle = land;
-      ctx.strokeStyle = "#989ea956";
-    }
-    ctx.fill();
-    ctx.stroke();
-  }
-  if (!flat) {
-    const shading = ctx.createRadialGradient(cx, cy, r * 0.57, cx, cy, r);
-    shading.addColorStop(0, "#00010b00");
-    shading.addColorStop(0.86, "#01031326");
-    shading.addColorStop(1, "#03051899");
-    disk(ctx, cx, cy, r, shading);
-  }
+  drawGlobe(ctx, world, cam, f, projection, moving);
   ctx.restore();
-  if (!flat) disk(ctx, cx, cy, r, "transparent", "#37517366", 0.85);
+  ctx.drawImage(sky.front, cx - r, cy - r, r * 2, r * 2);
+  disk(ctx, cx, cy, r, "transparent", "#37517366", 0.85);
   return projection;
 }
 
@@ -174,29 +173,65 @@ export function curvePoint(c: Curve, t: number): Point {
     s * s * c.start.y + 2 * t * s * c.y + t * t * c.end.y,
   ];
 }
+const sprites = new Map<string, HTMLCanvasElement>();
+function heatSprite(color: string, r: number) {
+  const key = color + r;
+  let stamp = sprites.get(key);
+  if (!stamp) {
+    stamp = document.createElement("canvas");
+    stamp.width = stamp.height = r * 2;
+    const ctx = stamp.getContext("2d")!,
+      halo = ctx.createRadialGradient(r, r, 0, r, r, r);
+    halo.addColorStop(0, color + "b0");
+    halo.addColorStop(0.3, color + "54");
+    halo.addColorStop(1, color + "00");
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, r * 2, r * 2);
+    sprites.set(key, stamp);
+  }
+  return stamp;
+}
+function prepareCities(cities: City[]) {
+  return cities.map((city) => xyz(city.lon, city.lat));
+}
+const locations = new WeakMap<City[], ReturnType<typeof prepareCities>>();
 export function drawResearch(
   ctx: CanvasRenderingContext2D,
   scene: Scene,
   cam: Camera,
   f: Frame,
   project: ReturnType<typeof drawGeography>,
+  moving = false,
 ) {
   const { cities, hubs, links, metric, flat, focus, labels } = scene;
   const { w, h, scale } = f;
   const color = colors[metric],
     small = w < 600;
   const pins: Pin[] = [];
-  const lookup = new Map<number, Pin>();
+  const lookup: (Pin | undefined)[] = new Array(cities.length);
+  let positions = locations.get(cities);
+  if (!positions) {
+    positions = prepareCities(cities);
+    locations.set(cities, positions);
+  }
+  const { cos, sin, north, up } = axes(cam);
+  const magnify = (small ? 0.82 : 1) * clamp(1 + Math.log2(cam.zoom) * 0.2, 0.8, 1.7);
   for (const hub of hubs) {
-    const c = cities[hub.city];
-    const coord: Point = [c.lon, c.lat];
-    if (!flat && geoDistance([cam.lon, cam.lat], coord) > Math.PI / 2 - 0.007) continue;
-    const [x, y] = project(coord)!;
+    let x: number, y: number;
+    if (flat) {
+      const c = cities[hub.city];
+      [x, y] = project([c.lon, c.lat])!;
+    } else {
+      const [a, b, c] = positions[hub.city];
+      const v = cos * a + sin * b;
+      if (up * v + north * c < Math.sin(0.007)) continue;
+      x = f.cx + scale * (cos * b - sin * a);
+      y = f.cy + scale * (north * v - up * c);
+    }
     const value = hub[metric].length;
-    const r =
-      (2.25 + Math.log2(value) * 0.53) * (small ? 0.82 : 1) * clamp(1 + Math.log2(cam.zoom) * 0.2, 0.8, 1.7);
+    const r = (2.25 + Math.log2(value) * 0.53) * magnify;
     const pin = { x, y, r, hub, value };
-    lookup.set(hub.city, pin);
+    lookup[hub.city] = pin;
     if (x >= -15 && x <= w + 15 && y >= -15 && y <= h + 15) pins.push(pin);
   }
   // Keep strong local ties and reserve room for long-distance links.
@@ -204,8 +239,8 @@ export function drawResearch(
   let local = 0;
   for (const { a, b, count } of links) {
     if (focus !== null && a !== focus && b !== focus) continue;
-    const start = lookup.get(a),
-      end = lookup.get(b);
+    const start = lookup[a],
+      end = lookup[b];
     if (!start || !end) continue;
     const dx = end.x - start.x,
       dy = end.y - start.y,
@@ -233,24 +268,27 @@ export function drawResearch(
     if (paths.length >= (small ? 110 : 240)) break;
   }
   ctx.globalAlpha = 1;
+  if (scene.density) ctx.globalCompositeOperation = "lighter";
   for (let i = pins.length - 1; i >= 0; i--) {
     const { x, y, r, hub } = pins[i];
     if (scene.density) {
-      const size = r * 5;
-      const halo = ctx.createRadialGradient(x, y, 0, x, y, size);
-      halo.addColorStop(0, color + "b0");
-      halo.addColorStop(0.3, color + "54");
-      halo.addColorStop(1, color + "00");
-      ctx.globalCompositeOperation = "lighter";
-      disk(ctx, x, y, size, halo);
-      ctx.globalCompositeOperation = "source-over";
+      if (moving) {
+        // Draw cached stamps 1:1 instead of resampling thousands of soft gradients.
+        const size = Math.round(r * 2.5) * 2;
+        ctx.drawImage(heatSprite(color, size), Math.round(x) - size, Math.round(y) - size);
+      } else {
+        const size = r * 5;
+        ctx.drawImage(heatSprite(color, 64), x - size, y - size, size * 2, size * 2);
+      }
     } else {
       disk(ctx, x, y, r + 0.9, "#010308");
       disk(ctx, x, y, r - 0.48, color);
     }
     if (focus === hub.city) disk(ctx, x, y, r + 6, "transparent", "#fff", 1.5);
   }
+  if (scene.density) ctx.globalCompositeOperation = "source-over";
   if (labels) {
+    const prominent = pins.slice(0, 40);
     const rects: number[][] = [];
     const candidates =
       focus == null
@@ -286,12 +324,10 @@ export function drawResearch(
           continue;
         if (rects.some(([, , a, b, c]) => Math.abs(ty - c) < 28 && right > a - 18 && l < b + 18)) continue;
         if (
-          pins
-            .slice(0, 40)
-            .some(
-              (other) =>
-                other !== pin && Math.abs(other.y - ty) < 11 && other.x >= l - 7 && other.x <= right + 7,
-            )
+          prominent.some(
+            (other) =>
+              other !== pin && Math.abs(other.y - ty) < 11 && other.x >= l - 7 && other.x <= right + 7,
+          )
         )
           continue;
         ctx.beginPath();

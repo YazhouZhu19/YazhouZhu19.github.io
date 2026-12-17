@@ -2,7 +2,7 @@ type PaperCredit = {
   id: string;
   groups: readonly { institution: number; authors: readonly string[] }[];
 };
-type Author = { name: string; papers: Set<string> };
+type Author = { name: string; papers: string[] };
 export type Team = { institution: number; authors: string[]; papers: string[] };
 
 function namedAuthor(name: string) {
@@ -12,6 +12,7 @@ function namedAuthor(name: string) {
     )
   )
     return false;
+  if (/^[a-z]{2,}(?: [a-z]{2,})+$/i.test(name) && !/\b[A-Z]{2,3}\b/.test(name)) return true;
   if (/^[\p{Script=Han}\p{Script=Hangul}]{2,8}$/u.test(name)) return true;
   const words = name.match(/\p{L}{2,}/gu) ?? [];
   // A surname and initials alone are too ambiguous to identify a recurring collaborator.
@@ -29,28 +30,37 @@ function namedAuthor(name: string) {
  * Include only papers signed by every member, never transitive collaborators.
  */
 export function inferTeams(papers: readonly PaperCredit[]): Team[] {
-  const institutions = new Map<number, Map<string, Author>>();
+  const institutions = new Map<number, { id: string; authors: readonly string[] }[]>();
   for (const { id, groups } of papers) {
     if (!id.trim()) continue;
     for (const { institution, authors } of groups) {
-      const roster = institutions.get(institution) ?? new Map<string, Author>();
-      institutions.set(institution, roster);
-      for (const raw of authors) {
-        const name = raw.normalize("NFC").trim().replace(/\s+/g, " ");
-        if (!namedAuthor(name)) continue;
-        const key = name.toLowerCase();
-        const author = roster.get(key) ?? { name, papers: new Set<string>() };
-        author.papers.add(id);
-        roster.set(key, author);
-      }
+      const bylines = institutions.get(institution);
+      if (bylines) bylines.push({ id, authors });
+      else institutions.set(institution, [{ id, authors }]);
     }
   }
 
   const teams: Team[] = [];
-  for (const [institution, roster] of institutions) {
+  for (const [institution, bylines] of institutions) {
+    // Most institutions appear only once. Only construct rosters for those
+    // that could possibly have a recurring group, one institution at a time.
+    if (bylines.length < 2) continue;
+    const roster = new Map<string, Author>();
+    for (const { id, authors } of bylines) {
+      for (const raw of authors) {
+        const name = /^[a-z]+(?: [a-z]+)*$/i.test(raw)
+          ? raw
+          : raw.normalize("NFC").trim().replace(/\s+/g, " ");
+        if (!namedAuthor(name)) continue;
+        const key = name.toLowerCase();
+        const author = roster.get(key);
+        if (!author) roster.set(key, { name, papers: [id] });
+        else if (!author.papers.includes(id)) author.papers.push(id);
+      }
+    }
     // Index pairs of papers per returning author. Large bylines on a single
     // paper contribute nothing, and a repeated byline yields just one group.
-    const returning = [...roster.values()].filter((a) => a.papers.size >= 2);
+    const returning = [...roster.values()].filter((a) => a.papers.length >= 2);
     if (returning.length < 2) continue;
     const pairs = new Map<string, Author[]>();
     for (const author of returning) {
@@ -67,7 +77,7 @@ export function inferTeams(papers: readonly PaperCredit[]): Team[] {
     const seen = new Set<string>();
     for (const members of pairs.values()) {
       if (members.length < 2) continue;
-      const shared = [...members[0].papers].filter((id) => members.every((a) => a.papers.has(id)));
+      const shared = members[0].papers.filter((id) => members.every((a) => a.papers.includes(id)));
       const key = JSON.stringify([...shared].sort());
       if (seen.has(key)) continue;
       seen.add(key);

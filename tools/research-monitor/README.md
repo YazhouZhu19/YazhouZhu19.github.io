@@ -12,6 +12,8 @@ The map checks the same deployment as Folio on open, on tab return and every fiv
 
 Dates refer to publications. Locations are approximate city centres or institution coordinates. The index uses the Folio byline first. Supplementary author affiliations from OpenAlex or Crossref are identified in the paper view. Inferred city matches carry a separate label. Institution aliases can split or conflate records. **Teams** shows recurring coauthor groups inferred from common bylines, with the supporting papers available for inspection. A group needs at least two authors at one institution on two or more works in the edition. Date and topic filters retain groups with any matching evidence. Links count each shared work once per city pair, including authors with dual affiliations. For readability the globe draws only a selection of links. The city list includes every mapped partner on the matching papers.
 
+During map gestures the globe reuses its spherical coordinates, the flat map reuses projected paths and the background runs at a lower pixel density on large displays. The full-resolution view returns after the gesture. The search index builds in idle batches where supported. A search can finish it immediately.
+
 Run from `tools/research-monitor` after installing dependencies.
 
 ```sh
@@ -22,6 +24,8 @@ npm run atlas:preview -- .test-build/Research-Atlas.html
 # Refresh the index explicitly from a local verified data publication
 npm run atlas:build -- ../../../imaging-folio-data/tools/research-monitor/dist
 ```
+
+To measure interaction performance with Playwright Chromium after `npm run build:web`, run `node scripts/atlas-perf.mjs dist dist desktop`. The arguments select the web build, a local publication with its deployment manifest and data, and the display profile (`desktop`, `retina` or `mobile`). Run each build separately against the same publication on the same machine. The script warms each gesture and reports frame intervals and JavaScript draw times across 72 animation frames. The mobile profile emulates screen size and pixel density only.
 
 The standalone file opens directly from disk. The original paper links and the return link to the public Folio require internet access. This offline file is fixed at export. Site builds install the matching fallback automatically when the data release includes an Atlas. See [geocoding and coverage](https://github.com/YazhouZhu19/imaging-folio-data/tree/main/tools/research-monitor/scripts/atlas-data), [basemap sources](public/atlas-map/README.md) and [software notices](public/atlas-map/licenses.txt).
 

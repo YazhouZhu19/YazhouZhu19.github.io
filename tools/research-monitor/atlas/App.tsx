@@ -181,6 +181,14 @@ function Methods({ index, close }: { index: Index; close: () => void }) {
 export function App({ index, world, sync }: { index: Index; world: World; sync: Sync }) {
   const here = new URL(location.href);
   const { data, months } = index;
+  useEffect(() => {
+    if (typeof requestIdleCallback !== "function") return;
+    let job = requestIdleCallback(warm);
+    function warm() {
+      if (!index.warmSearch()) job = requestIdleCallback(warm);
+    }
+    return () => cancelIdleCallback(job);
+  }, [index]);
   const [opt, setOpt] = useState(() => readOptions(here.searchParams, months));
   const { period, direction, query, metric, flat, labels, links } = opt;
   const { result, histogram } = useMemo(() => matches(index, query, direction), [index, query, direction]);

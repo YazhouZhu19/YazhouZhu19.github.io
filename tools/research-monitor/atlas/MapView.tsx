@@ -44,9 +44,11 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
   const geo = useRef<HTMLCanvasElement>(null),
     research = useRef<HTMLCanvasElement>(null),
     particles = useRef<HTMLCanvasElement>(null);
+  const settle = useRef(0);
   const coords = useRef<HTMLSpanElement>(null);
   const inverse = useRef<ReturnType<typeof drawGeography> | null>(null);
-  const camera = useRef<Camera>(targetCamera(scene));
+  const [initial] = useState(() => targetCamera(scene));
+  const camera = useRef<Camera>(initial);
   const latest = useRef(scene);
   const geometry = useRef<Frame | null>(null);
   const targets = useRef<Pin[]>([]);
@@ -78,24 +80,39 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
         sc.drawer,
         sc.partner !== null,
       );
+      const moving = !!(pointers.current.size || fly.current || settle.current);
+      if (moving) f.dpr = Math.min(f.dpr, 1);
+      // Limit the rotating background’s pixel count on large screens. Keep
+      // markers and labels in CSS pixels and restore native detail at rest.
+      const base =
+        moving && !sc.flat
+          ? { ...f, dpr: Math.min(f.dpr, Math.max(0.7, Math.sqrt(760000 / (f.w * f.h)))) }
+          : f;
       geometry.current = f;
       if (!f.w || !f.h) return;
-      const key = [f.w, f.h, cam.lon, cam.lat, cam.zoom, sc.flat, f.dpr, f.cx, f.cy, f.scale].join("|");
+      const key = [f.w, f.h, cam.lon, cam.lat, cam.zoom, sc.flat, moving, f.dpr, f.cx, f.cy, f.scale].join(
+        "|",
+      );
       if (last !== key) {
-        projection = drawGeography(fitCanvas(canvas, f), sc.world, sc.flat, cam, f);
+        projection = drawGeography(fitCanvas(canvas, base), sc.world, sc.flat, cam, f, moving);
         inverse.current = projection;
         last = key;
       }
-      const { pins, paths } = drawResearch(fitCanvas(plot, f), sc, cam, f, projection);
+      const { pins, paths } = drawResearch(fitCanvas(plot, f), sc, cam, f, projection, moving);
       targets.current = pins;
       setZoom(cam.zoom);
       cancelAnimationFrame(tick);
-      const ctx = fitCanvas(overlay, f);
-      if (still() || !paths.length || pointers.current.size || fly.current) return;
-      let prev = 0;
+      if (moving || motion.matches || !paths.length || document.hidden) {
+        overlay.hidden = true;
+        return;
+      }
+      overlay.hidden = false;
+      const ctx = fitCanvas(overlay, { ...f, dpr: Math.min(1.5, f.dpr) });
+
+      let prev = -Infinity;
       const animate = (ms: number) => {
         tick = requestAnimationFrame(animate);
-        if (ms - prev < 40) return;
+        if (ms - prev < 1000 / 30 - 1) return;
         prev = ms;
         ctx.clearRect(0, 0, f.w, f.h);
         ctx.fillStyle = "#7edaec";
@@ -128,9 +145,16 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
         e.clientY - rect.top,
       );
     }
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const redraw = () => drawing.current();
+    document.addEventListener("visibilitychange", redraw);
+    motion.addEventListener("change", redraw);
     canvas.addEventListener("wheel", wheel, { passive: false });
     return () => {
       resize.disconnect();
+      document.removeEventListener("visibilitychange", redraw);
+      motion.removeEventListener("change", redraw);
+      clearTimeout(settle.current);
       canvas.removeEventListener("wheel", wheel);
       [raf.current, fly.current, tick].forEach(cancelAnimationFrame);
     };
@@ -149,6 +173,8 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
   }, [resetKey]);
 
   function stop() {
+    clearTimeout(settle.current);
+    settle.current = 0;
     cancelAnimationFrame(fly.current);
     fly.current = 0;
     setTooltip(null);
@@ -178,8 +204,17 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
     c.lon = wrap(c.lon - ((x / f.scale) * 180) / Math.PI);
     c.lat = clamp(c.lat + ((y / f.scale) * 180) / Math.PI, -86, 86);
   }
-  function scaleBy(factor: number, x?: number, y?: number) {
+  function beginNavigation() {
     stop();
+    if (!pointers.current.size) {
+      settle.current = window.setTimeout(() => {
+        settle.current = 0;
+        drawing.current();
+      }, 135);
+    }
+  }
+  function scaleBy(factor: number, x?: number, y?: number) {
+    beginNavigation();
     const c = camera.current,
       old = c.zoom;
     c.zoom = clamp(old * factor, latest.current.flat ? 1 : 0.57, 32);
@@ -195,8 +230,12 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
     let near: Pin | null = null,
       best = Infinity;
     for (const pin of targets.current) {
-      const d = Math.hypot(point.x - r.left - pin.x, point.y - r.top - pin.y);
-      if (d <= Math.max(8, pin.r + 3) && d - pin.r * 0.7 < best) {
+      const dx = point.x - r.left - pin.x,
+        dy = point.y - r.top - pin.y;
+      const radius = Math.max(8, pin.r + 3);
+      if (Math.abs(dx) > radius || Math.abs(dy) > radius) continue;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= radius && d - pin.r * 0.7 < best) {
         near = pin;
         best = d - pin.r * 0.7;
       }
@@ -262,7 +301,7 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
       ArrowRight: [-45, 0],
     };
     if (Object.hasOwn(moves, e.key)) {
-      stop();
+      beginNavigation();
       const [x, y] = moves[e.key];
       pan(x, y);
       drawing.current();
@@ -359,7 +398,7 @@ export function MapView({ scene, select, setFlat, setDensity, resetKey }: Props)
               key={title}
               title={"Pan " + title}
               onClick={() => {
-                stop();
+                beginNavigation();
                 pan(x, y);
                 drawing.current();
               }}

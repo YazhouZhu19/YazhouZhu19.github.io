@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   cityNetwork,
+  dateLabel,
   inPeriod,
   matches,
   prepare,
@@ -63,6 +64,41 @@ const data: Atlas = {
 };
 const index = prepare(data);
 const ids = (papers: Paper[]) => papers.map((p) => p.id);
+
+test("blank and direction-only views skip text indexing, then reuse one index per edition", () => {
+  let reads = 0;
+  const item = {
+    ...data.papers[0],
+    get title() {
+      reads++;
+      return "ＭＲＩ — lésion";
+    },
+  };
+  const fresh = prepare({ ...data, papers: [item] });
+  const blank = matches(fresh, "  / ", "segmentation");
+  assert.equal(summarize(fresh, blank.result, "30d").papers[0], item);
+  assert.equal(reads, 0);
+  assert.equal(matches(fresh, "MRI lesion", "").result[0], item);
+  const warm = fresh.rows;
+  assert.equal(reads, 1);
+  assert.equal(matches(fresh, "lesion", "").result[0], item);
+  assert.equal(fresh.rows, warm);
+  assert.equal(reads, 1);
+});
+
+test("a search during idle indexing includes bylines in the last batch", () => {
+  const partial = prepare(data);
+  assert.equal(partial.warmSearch(1), false);
+  assert.deepEqual(ids(matches(partial, "Hana Kumar", "").result), ["archive"]);
+  assert.equal(partial.warmSearch(1), true);
+  assert.equal(partial.rows.length, data.papers.length);
+});
+
+test("UTC publication labels stay consistent in both the timeline and paper list", () => {
+  assert.equal(dateLabel("2024-02-29"), "29 Feb 2024");
+  assert.equal(dateLabel("2024-02-29", true), "Feb 2024");
+  assert.equal(dateLabel("invalid"), "Invalid Date");
+});
 
 test("each paper counts once per institution, city and unordered city pair", () => {
   const all = summarize(index, data.papers, "");

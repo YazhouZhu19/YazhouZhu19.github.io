@@ -16,12 +16,19 @@ const root = createRoot(document.getElementById("atlas")!);
 const offline = !!document.getElementById("edition");
 const base = import.meta.env.VITE_MONITOR_DATA_BASE_URL || import.meta.env.BASE_URL;
 async function start() {
-  const world = await load<World>("world", "atlas-map/world.json");
+  let world: World | undefined,
+    status: Sync["status"] = "Checking";
+  // The basemap and the independently verified edition can load in parallel.
+  const terrain = load<World>("world", "atlas-map/world.json").then((value) => {
+    world = value;
+    show(status);
+  });
   let current: Publication | undefined,
     index: Index | undefined,
     busy = false;
-  function show(status: Sync["status"]) {
-    if (index)
+  function show(next: Sync["status"]) {
+    status = next;
+    if (world && index)
       root.render(
         <App key={current!.digest ?? "embedded"} index={index} world={world} sync={{ status, refresh }} />,
       );
@@ -33,9 +40,11 @@ async function start() {
     }
     show(offline ? "Offline" : next.digest ? "Synced" : "Snapshot");
   }
-  async function snapshot() {
-    const data = validate(await load<Atlas>("edition", "atlas-data/index.json"));
-    if (!current) install({ data });
+  let fallback: Promise<void> | undefined;
+  function snapshot() {
+    return (fallback ??= load<Atlas>("edition", "atlas-data/index.json").then((data) => {
+      if (!current) install({ data: validate(data) });
+    }));
   }
   async function refresh() {
     if (offline || busy || document.hidden) return;
@@ -64,9 +73,8 @@ async function start() {
       busy = false;
     }
   }
-  if (offline) return snapshot();
-  if (document.hidden) await snapshot();
-  else await refresh();
+  await Promise.all([terrain, offline || document.hidden ? snapshot() : refresh()]);
+  if (offline) return;
   window.setInterval(refresh, 300000);
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("focus", refresh);
