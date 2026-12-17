@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="3664" height="1840" viewBox="0 0 1832 920" role="img" aria-labelledby="title description">
+  <title id="title">Multi-scale 3D dual-encoder brain tumor segmentation network</title>
+  <desc id="description">Vector reconstruction of Figure 1, Zhu et al., IEEE BIBM 2020, page 953.
+    Two encoders receive the same four-channel MR volume at scales 1 and 0.5.
+    Each supplies its final and aggregated hidden features to the attention model.
+    The small-scale features are upsampled. Four skip connections concatenate
+    features from the large-scale encoder into the decoder, deepest first.
+    The input and output slices are schematic. Dilation rates are labeled qualitatively.</desc>
+  <defs>
+    <style>
+      text { font-family: "Times New Roman", "Liberation Serif", "Noto Serif", serif;
+             font-size: 20px; font-weight: bold; fill: #192433; text-anchor: middle }
+      .group { font-size: 24px }
+      .small { font-size: 18px }
+      .dim { font-size: 17px; font-weight: normal; font-family: Arial, "Liberation Sans", sans-serif }
+      .math { font-style: italic }
+      .label { font-style: italic; font-size: 27px }
+      .sub { font-size: 75% }
+      .module { font-size: 19px; fill: #fff }
+      .panel { fill: #e3e6ea; stroke: #ccd0d5; stroke-width: 1.5 }
+      .arrow, .wire { fill: none; stroke: #273340; stroke-width: 2.6; stroke-linejoin: round }
+      .arrow { marker-end: url(#arrowhead) }
+      .thin { stroke-width: 2 }
+      .channel { fill: #1288b6; stroke: #096f9c }
+      .down { fill: #d6333d; stroke: #bf2833 }
+      .up { fill: #9bafc8; stroke: #849ab5 }
+      .large { color: #f5d934; stroke: #ba9d13 }
+      .small-scale { color: #35bae5; stroke: #1283a9 }
+    </style>
+    <marker id="arrowhead" markerUnits="userSpaceOnUse" orient="auto" refX="7.5" refY="5"
+            markerWidth="11" markerHeight="10" viewBox="0 0 11 10">
+      <path d="M0 0 11 5 0 10Z" fill="#273340"/>
+    </marker>
+    <!-- Repeated blocks, centered on their input and output ports. -->
+    <g id="ccb">
+      <rect x="-28" y="-90" width="56" height="180" rx="7" class="channel"/>
+      <text transform="rotate(-90)" y="6" class="module" textLength="160" lengthAdjust="spacingAndGlyphs">Channel conv block</text>
+    </g>
+    <g id="db">
+      <rect x="-28" y="-90" width="56" height="180" rx="7" class="down"/>
+      <text transform="rotate(-90)" y="6" class="module" textLength="160" lengthAdjust="spacingAndGlyphs">Down-sample block</text>
+    </g>
+    <g id="ub">
+      <rect x="-28" y="-90" width="56" height="180" rx="7" class="up"/>
+      <text transform="rotate(-90)" y="6" textLength="143" lengthAdjust="spacingAndGlyphs">Up-sample block</text>
+    </g>
+    <g id="concat">
+      <circle r="15" fill="white" stroke="#273340" stroke-width="2.5"/>
+      <path d="M-15 0H15M0-15V15" class="wire"/>
+    </g>
+    <g id="encoder">
+      <use xlink:href="#ccb" x="350"/>
+      <use xlink:href="#db" x="450"/>
+      <use xlink:href="#db" x="550"/>
+      <use xlink:href="#db" x="650"/>
+      <path class="arrow" d="M384 0H416"/>
+      <path class="arrow" d="M484 0H516"/>
+      <path class="arrow" d="M584 0H616"/>
+      <path class="arrow" d="M684 0H704"/>
+    </g>
+    <g id="channels">
+      <text x="350"><tspan class="math">n</tspan>=16</text>
+      <text x="450"><tspan class="math">n</tspan>=32</text>
+      <text x="550"><tspan class="math">n</tspan>=64</text>
+      <text x="650"><tspan class="math">n</tspan>=128</text>
+    </g>
+    <!-- The two scales share the same feature shapes. -->
+    <g id="slab" fill="currentColor" stroke-width="1.2" stroke-linejoin="round">
+      <path d="M-14-15 3-30H14V15L-3 30H-14Z"/>
+      <path d="M-14-15H-3L14-30H3Z" fill="white" fill-opacity=".46"/>
+      <path d="M-3-15 14-30V15L-3 30Z" fill="#043852" fill-opacity=".16"/>
+    </g>
+    <g id="tensor" fill="currentColor" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M-45-11-21-33H45V11L21 33H-45Z"/>
+      <path d="M-45-11H21L45-33H-21Z" fill="white" fill-opacity=".43"/>
+      <path d="M21-11 45-33V11L21 33Z" fill="#03253f" fill-opacity=".17"/>
+    </g>
+    <!-- Vector sketches of the stacked MR slices and output mask in the paper. -->
+    <radialGradient id="tissue" cx=".48" cy=".51" r=".52">
+      <stop stop-color="#999"/>
+      <stop offset=".64" stop-color="#757575"/>
+      <stop offset=".9" stop-color="#aaa"/>
+      <stop offset="1" stop-color="#535353"/>
+    </radialGradient>
+    <path id="plane" d="M0 23 37 0V132L0 155Z" fill="#080a0e" stroke="#39404a" stroke-width="1"/>
+    <g id="scan">
+      <use xlink:href="#plane"/>
+      <g transform="matrix(.88 -.54 0 1 2 25)">
+        <path fill="url(#tissue)" d="M17 4C10 6 6 14 5 24Q1 36 2 49C-1 65 3 82 4 92
+          Q6 115 14 120C20 129 29 115 31 103Q38 85 36 62C38 41 32 10 24 6Q20 2 17 4Z"/>
+        <path fill="#404043" d="M17 48Q9 37 11 51L16 63 15 75 19 69 23 77 22 62Q32 37 21 47L19 54Z"/>
+        <path fill="none" stroke="#d0d0d0" stroke-width="1.6" opacity=".58"
+              d="M15 13 11 25 15 34M26 17 24 29 30 40M7 45 8 61 5 69M29 62 31 73 27 84M22 93 26 105 21 113"/>
+        <path fill="#ddd" d="M5 76Q10 66 12 79C18 76 20 90 17 98Q19 114 13 116 5 110 5 96Q2 88 5 76Z"/>
+        <path fill="white" d="M7 84Q14 74 15 92Q14 109 10 106T7 84Z"/>
+      </g>
+    </g>
+    <g id="volume">
+      <use xlink:href="#scan"/>
+      <use xlink:href="#scan" x="10"/>
+      <use xlink:href="#scan" x="20"/>
+      <use xlink:href="#scan" x="30"/>
+    </g>
+    <g id="mask">
+      <use xlink:href="#plane"/>
+      <use xlink:href="#plane" x="10"/>
+      <use xlink:href="#plane" x="20"/>
+      <use xlink:href="#plane" x="30"/>
+      <path fill="#55bd89" d="M26 113Q32 102 34 117L35 134Q32 154 28 142T26 113Z"/>
+      <path fill="#8febed" d="M41 104Q47 91 49 106C55 113 49 140 44 144Q37 139 41 104Z"/>
+      <path fill="#3eafb3" d="M44 114Q50 105 48 123T43 132Z"/>
+    </g>
+  </defs>
+  <rect width="1832" height="920" fill="white"/>
+  <rect x="198" y="75" width="676" height="832" rx="88" fill="#fff3cc"
+        stroke="#d4bc7b" stroke-width="2" stroke-dasharray="5 6"/>
+  <rect class="panel" x="205" y="100" width="657" height="257" rx="48"/>
+  <rect class="panel" x="205" y="613" width="657" height="257" rx="48"/>
+  <rect class="panel" x="1116" y="376" width="550" height="265" rx="42"/>
+  <text x="542" y="897" class="group">Dual-encoder</text>
+
+  <!-- Only the large-scale branch feeds these four concatenations. -->
+  <g id="skip-connections">
+    <text x="944" y="26" class="group">Skip connections</text>
+    <path class="arrow" d="M350 100V36H1544V479"/>
+    <path class="arrow" d="M450 100V53H1388V479"/>
+    <path class="arrow" d="M550 100V70H1230V479"/>
+    <path class="arrow" d="M650 100V87H1074V479"/>
+  </g>
+
+  <g id="input">
+    <text x="80" y="392">Original input</text>
+    <use xlink:href="#volume" x="37" y="405"/>
+    <text class="label" x="70" y="588">I<tspan dy="6" class="sub">o</tspan></text>
+    <path class="wire" d="M116 482H155"/>
+    <path class="arrow" d="M155 482V220H216"/>
+    <path class="arrow" d="M155 482V741H223"/>
+    <text class="small" x="151" y="207">Scale 1×</text>
+    <text class="small" x="151" y="765">Scale 0.5×</text>
+  </g>
+
+  <g id="large-scale-encoder">
+    <use xlink:href="#volume" x="224" y="131"/>
+    <text class="label" x="256" y="309">I<tspan dy="5" class="sub">α</tspan></text>
+    <text class="dim" x="262" y="328">4×160³</text>
+    <path class="arrow" d="M296 220H316"/>
+    <use xlink:href="#channels" y="123"/>
+    <use xlink:href="#encoder" y="220"/>
+    <text x="328" y="348" textLength="190" lengthAdjust="spacingAndGlyphs">Large-scale encoder <tspan class="math">E</tspan><tspan dy="5" class="sub">α</tspan></text>
+    <rect x="711" y="170" width="139" height="100" rx="13" fill="#f2f4f6" stroke="#acb5bf"/>
+    <text x="781" y="202">Convolution</text>
+    <text x="781" y="225">with large</text>
+    <text x="781" y="248">dilation</text>
+    <text class="small" x="780" y="297" textLength="132" lengthAdjust="spacingAndGlyphs">Large field of view</text>
+    <path class="arrow" d="M857 220H894"/>
+    <use xlink:href="#tensor" class="large" x="947" y="220"/>
+    <text class="label" x="936" y="237">f<tspan dy="5" class="sub">α</tspan></text>
+    <text class="dim" x="947" y="276">128×20³</text>
+    <path class="arrow" d="M947 289V440"/>
+  </g>
+
+  <g id="small-scale-encoder">
+    <use xlink:href="#volume" transform="translate(232 687) scale(.72)"/>
+    <text class="label" x="256" y="824">I<tspan dy="5" class="sub">β</tspan></text>
+    <text class="dim" x="256" y="849">4×80³</text>
+    <path class="arrow" d="M287 741H316"/>
+    <text x="328" y="638" textLength="190" lengthAdjust="spacingAndGlyphs">Small-scale encoder <tspan class="math">E</tspan><tspan dy="5" class="sub">β</tspan></text>
+    <use xlink:href="#encoder" y="741"/>
+    <use xlink:href="#channels" y="857"/>
+    <rect x="711" y="691" width="139" height="100" rx="13" fill="#f2f4f6" stroke="#acb5bf"/>
+    <text x="781" y="723">Convolution</text>
+    <text x="781" y="746">with small</text>
+    <text x="781" y="769">dilation</text>
+    <text class="small" x="780" y="818" textLength="132" lengthAdjust="spacingAndGlyphs">Small field of view</text>
+    <path class="arrow" d="M857 741H894"/>
+    <use xlink:href="#tensor" class="small-scale" x="947" y="741"/>
+    <text class="label" x="936" y="758">f<tspan dy="5" class="sub">β</tspan></text>
+    <text class="dim" x="947" y="797">128×10³</text>
+    <path class="arrow" d="M947 695V552"/>
+    <text class="small" x="998" y="634" textLength="83" lengthAdjust="spacingAndGlyphs">Up-sample</text>
+  </g>
+
+  <!-- Each branch taps the outputs of its three down-sample blocks. -->
+  <g id="large-scale-features">
+    <text class="small" x="315" y="405" textLength="207" lengthAdjust="spacingAndGlyphs">Large-scale hidden features</text>
+    <path class="arrow thin" d="M450 310V361"/>
+    <path class="arrow thin" d="M550 310V361"/>
+    <path class="arrow thin" d="M650 310V361"/>
+    <use xlink:href="#slab" class="large" x="450" y="397"/>
+    <use xlink:href="#slab" class="large" x="550" y="397"/>
+    <use xlink:href="#slab" class="large" x="650" y="397"/>
+    <text x="490" y="403" class="math">h<tspan class="sub" dy="5">α1</tspan></text>
+    <text x="590" y="403" class="math">h<tspan class="sub" dy="5">α2</tspan></text>
+    <text x="690" y="403" class="math">h<tspan class="sub" dy="5">α3</tspan></text>
+    <path class="wire thin" d="M550 430V446M650 430V446"/>
+    <path class="arrow thin" d="M450 430V446H719"/>
+    <text x="690" y="439" class="small" textLength="40" lengthAdjust="spacingAndGlyphs">Conv</text>
+    <text x="532" y="469" class="small" textLength="305" lengthAdjust="spacingAndGlyphs">Taken, down-sampled and concatenated</text>
+    <use xlink:href="#tensor" class="large" x="771" y="434"/>
+    <text class="label" x="760" y="452">H<tspan class="sub" dy="5">α</tspan></text>
+    <text class="dim" x="771" y="488">128×20³</text>
+    <path class="arrow" d="M821 446 878 469"/>
+  </g>
+  <g id="small-scale-features">
+    <text class="small" x="315" y="581" textLength="207" lengthAdjust="spacingAndGlyphs">Small-scale hidden features</text>
+    <path class="arrow thin" d="M450 651V610"/>
+    <path class="arrow thin" d="M550 651V610"/>
+    <path class="arrow thin" d="M650 651V610"/>
+    <use xlink:href="#slab" class="small-scale" x="450" y="574"/>
+    <use xlink:href="#slab" class="small-scale" x="550" y="574"/>
+    <use xlink:href="#slab" class="small-scale" x="650" y="574"/>
+    <text x="490" y="579" class="math">h<tspan class="sub" dy="5">β1</tspan></text>
+    <text x="590" y="579" class="math">h<tspan class="sub" dy="5">β2</tspan></text>
+    <text x="690" y="579" class="math">h<tspan class="sub" dy="5">β3</tspan></text>
+    <path class="wire thin" d="M550 540V525M650 540V525"/>
+    <path class="arrow thin" d="M450 540V525H719"/>
+    <text x="690" y="546" class="small" textLength="40" lengthAdjust="spacingAndGlyphs">Conv</text>
+    <text x="532" y="517" class="small" textLength="305" lengthAdjust="spacingAndGlyphs">Taken, down-sampled and concatenated</text>
+    <use xlink:href="#tensor" class="small-scale" x="771" y="536"/>
+    <text class="label" x="760" y="554">H<tspan class="sub" dy="5">β</tspan></text>
+    <text class="dim" x="771" y="592">128×10³</text>
+    <path class="arrow" d="M821 535 878 520"/>
+    <text class="small" x="861" y="563" paint-order="stroke" stroke="#fff" stroke-width="3" textLength="83" lengthAdjust="spacingAndGlyphs">Up-sample</text>
+  </g>
+
+  <g id="attention">
+    <rect x="884" y="448" width="134" height="96" rx="14" fill="#bdc4cc" stroke="#929ca8" stroke-width="1.5"/>
+    <text class="group" x="951" y="489">Attention</text>
+    <text class="group" x="951" y="516">model <tspan class="math">A</tspan></text>
+    <path class="arrow" d="M1024 500H1053"/>
+  </g>
+  <g id="decoder">
+    <use xlink:href="#concat" x="1074" y="500"/>
+    <path d="M1074 520V554" stroke="#85909c" stroke-width="1.6"/>
+    <text class="small" x="1053" y="577" textLength="110" lengthAdjust="spacingAndGlyphs">Concatenation</text>
+    <path class="arrow" d="M1094 500H1119"/>
+    <use xlink:href="#ub" x="1152" y="500"/>
+    <text x="1152" y="611"><tspan class="math">n</tspan>=64</text>
+    <path class="arrow" d="M1186 500H1209"/>
+    <use xlink:href="#concat" x="1230" y="500"/>
+    <path class="arrow" d="M1251 500H1277"/>
+    <use xlink:href="#ub" x="1310" y="500"/>
+    <text x="1310" y="611"><tspan class="math">n</tspan>=32</text>
+    <path class="arrow" d="M1344 500H1367"/>
+    <use xlink:href="#concat" x="1388" y="500"/>
+    <path class="arrow" d="M1409 500H1433"/>
+    <use xlink:href="#ub" x="1466" y="500"/>
+    <text x="1466" y="611"><tspan class="math">n</tspan>=16</text>
+    <path class="arrow" d="M1500 500H1523"/>
+    <use xlink:href="#concat" x="1544" y="500"/>
+    <path class="arrow" d="M1565 500H1589"/>
+    <use xlink:href="#ccb" x="1622" y="500"/>
+    <text x="1622" y="611"><tspan class="math">n</tspan>=3</text>
+    <text x="1388" y="634" class="group">Decoder <tspan class="math">D</tspan></text>
+    <path class="arrow" d="M1656 500H1690"/>
+  </g>
+  <g id="output">
+    <text x="1740" y="397">Output</text>
+    <use xlink:href="#mask" transform="translate(1700 413) scale(1.15 1.1)"/>
+    <text class="dim" x="1739" y="609">3×160³</text>
+  </g>
+</svg>

@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://yazhouzhu19.github.io/">
   <meta property="og:image" content="https://yazhouzhu19.github.io/images/wallpaper.jpg">
   <title>Yazhou Zhu | Medical Image Analysis</title>
-  <link rel="stylesheet" href="stylesheet.css?v=20261217-models">
+  <link rel="stylesheet" href="stylesheet.css?v=20261217-figures">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -185,8 +185,8 @@
             </div>
           </article>
           <article class="publication" data-first-author="Yazhou Zhu" data-status="published" data-paper-id="bibm-2020">
-            <a class="paper-figure" href="images/publications/bibm-2020-model-1.jpg" data-figure="1" aria-label="Enlarge figure 1 in “Multi-scale Strategy Based 3D Dual-Encoder Brain Tumor Segmentation Network with Attention Mechanism”">
-              <img src="images/publications/bibm-2020-model-1-preview.webp" width="458" height="230" alt="Two encoders process the same MR volume at different scales. An attention module combines their features for the tumor segmentation decoder." loading="lazy" decoding="async">
+            <a class="paper-figure" href="images/publications/bibm-2020-model-1.svg" data-source="images/publications/bibm-2020-model-1.jpg" data-figure="1" aria-label="Enlarge figure 1 in “Multi-scale Strategy Based 3D Dual-Encoder Brain Tumor Segmentation Network with Attention Mechanism”">
+              <img src="images/publications/bibm-2020-model-1.svg" width="3664" height="1840" alt="Two encoders process the same MR volume at different scales. An attention module combines their features for the tumor segmentation decoder." loading="lazy" decoding="async">
             </a>
             <div class="paper-info">
               <h3><a href="https://doi.org/10.1109/BIBM49941.2020.9313089"><span class="papertitle">Multi-scale Strategy Based 3D Dual-Encoder Brain Tumor Segmentation Network with Attention Mechanism</span></a></h3>
@@ -281,11 +281,7 @@
       <figcaption aria-live="polite">
         <h3 id="figure-title"></h3>
         <p id="figure-caption"></p>
-        <dl class="model-key" hidden>
-          <div><dt>Dual encoders</dt><dd>Four MR channels at 160³ and 80³ voxels</dd></div>
-          <div><dt>Multi-scale attention</dt><dd>Upsample the smaller feature map and weight both scales</dd></div>
-          <div><dt>Decoder</dt><dd>Fuse high-resolution skip features to predict the tumor mask</dd></div>
-        </dl>
+        <p class="figure-source" hidden>Redrawn from the <a target="_blank" rel="noopener">original published figure</a>.</p>
       </figcaption>
     </figure>
   </dialog>
@@ -302,7 +298,7 @@
     const figures = Array.from(papers.querySelectorAll('.paper-figure'));
     for (const link of figures) {
       const preview = link.querySelector('img');
-      const useOriginal = () => { preview.src = link.href; };
+      const useOriginal = () => { preview.src = link.dataset.source || link.href; };
       if (preview.complete && !preview.naturalWidth) useOriginal();
       else preview.addEventListener('error', useOriginal, { once: true });
     }
@@ -347,8 +343,9 @@
         viewer.querySelector('.viewer-count').textContent = (current + 1) + ' / ' + figures.length;
         viewer.querySelector('#figure-title').textContent = paper.querySelector('.papertitle').textContent;
         viewer.querySelector('#figure-caption').textContent = 'Figure ' + link.dataset.figure + '. ' + preview.alt;
-        viewer.querySelector('.model-key').hidden = paper.dataset.paperId !== 'bibm-2020';
-        stage.classList.toggle('small-source', paper.dataset.paperId === 'bibm-2020');
+        const source = viewer.querySelector('.figure-source');
+        source.hidden = !link.dataset.source;
+        if (link.dataset.source) source.querySelector('a').href = link.dataset.source;
         const image = preview.cloneNode();
         image.removeAttribute('loading');
         image.draggable = false;
