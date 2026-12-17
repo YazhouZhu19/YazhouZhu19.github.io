@@ -70,7 +70,7 @@ export function analysisPreload(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, context) {
-        if (!context.bundle) return;
+        if (!context.bundle || normalize(context.filename).endsWith("/atlas/index.html")) return;
         const resources = collectAnalysisPreloads(context.bundle, config.root);
         const base =
           config.base === "./" || config.base === ""

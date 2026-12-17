@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     build: {
       manifest: true,
       rolldownOptions: {
-        input: { zh: "index.html", en: "en/index.html" },
+        input: { zh: "index.html", en: "en/index.html", atlas: "atlas/index.html" },
         output: {
           codeSplitting: {
             groups: [

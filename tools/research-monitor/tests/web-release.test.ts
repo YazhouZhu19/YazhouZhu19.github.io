@@ -10,6 +10,7 @@ import { normalizeRecord } from "../lib/record";
 import { emptyResearchSignalsData } from "../lib/research-signals";
 import { createAnalysisSnapshot } from "../scripts/analysis-snapshot";
 import { createAnalysisManifestV2 } from "../scripts/analysis-transport";
+import { copyAtlas } from "../scripts/atlas-build";
 import { writeFolioEdition } from "../scripts/folio-edition";
 import { verifyLegacyData } from "../scripts/legacy-web-data";
 import { webDataUrl } from "../scripts/web-config";
@@ -86,7 +87,27 @@ async function fixture(t: TestContext) {
       webRevision: "web-commit",
       runId: "34",
     });
-  return { build, edition, file, target, packed, directory, deployment };
+  const publishAtlas = async (changes = {}) => {
+    const text =
+      JSON.stringify({
+        schema: "folio-atlas-v1",
+        folioEditionSha256: deployment.folioEditionSha256,
+        asOf: edition.asOf,
+        generatedAt: edition.generatedAt,
+        total: edition.counts.papers,
+        cities: [{ name: "London", country: "United Kingdom", lat: 51.51, lon: -0.13 }],
+        institutions: [{ name: "Example Hospital", city: 0 }],
+        papers: [{ ...edition.papers[0], groups: [{ institution: 0, authors: ["Alex Smith"] }] }],
+        ...changes,
+      }) + "\n";
+    await writeFile(file("atlas-index.json"), text);
+    await writeFile(
+      join(directory, "deployment.json"),
+      JSON.stringify({ ...deployment, atlasSha256: sha(text) }),
+    );
+    return text;
+  };
+  return { build, edition, file, target, packed, directory, deployment, publishAtlas };
 }
 
 test("web build uses one precomputed release without either source archive", async (t) => {
@@ -101,10 +122,55 @@ test("web build uses one precomputed release without either source archive", asy
   const bucket = edition.papers[0].abstractFile;
   assert.deepEqual(await readFile(join(target, "data", bucket)), await readFile(file(bucket)));
   assert.deepEqual(await readFile(join(target, "folio-cache", bucket)), await readFile(file(bucket)));
+  assert.equal(meta.atlasSha256, undefined);
+  assert.deepEqual(
+    await readFile(join(target, "atlas-data/index.json")),
+    await readFile(new URL("../public/atlas-data/index.json", import.meta.url)),
+  );
+});
+
+test("an atlas release supplies identical verified bytes to Pages, preview and the standalone fallback", async (t) => {
+  const { build, publishAtlas, target, directory, file } = await fixture(t);
+  const fallback = join(target, "bundled");
+  await assert.rejects(copyAtlas(directory, fallback), /predates the Atlas/);
+  const bytes = await publishAtlas();
+  await build();
+  const metadata = JSON.parse(await readFile(join(target, "deployment.json"), "utf8"));
+  assert.equal(metadata.atlasSha256, sha(bytes));
+  await copyAtlas(directory, fallback);
+  for (const path of ["atlas-data/index.json", "data/atlas-index.json", "bundled/index.json"])
+    assert.equal(await readFile(join(target, path), "utf8"), bytes);
+
+  await writeFile(file("atlas-index.json"), bytes + " ");
+  await assert.rejects(build, /Invalid data release file/);
+  await assert.rejects(copyAtlas(directory, fallback), /Invalid release file/);
+  assert.equal(await readFile(join(fallback, "index.json"), "utf8"), bytes);
+});
+
+test("an invalid or stale atlas cannot silently fall back even with a fresh file digest", async (t) => {
+  const { build, publishAtlas, target, directory, file } = await fixture(t);
+  for (const changes of [
+    { schema: "unknown" },
+    { folioEditionSha256: sha("another edition") },
+    { asOf: "2026-12-01" },
+    { generatedAt: "stale" },
+    { total: 9 },
+    { papers: [] },
+  ]) {
+    await publishAtlas(changes);
+    await assert.rejects(build, /Atlas/);
+    await assert.rejects(copyAtlas(directory, target), /Atlas/);
+  }
+  await publishAtlas();
+  await writeFile(file("folio-edition.json"), "{}");
+  await assert.rejects(copyAtlas(directory, target), /Invalid release file: folio-edition/);
+  await assert.rejects(readFile(join(target, "deployment.json")), { code: "ENOENT" });
+  await assert.rejects(readFile(join(target, "index.json")), { code: "ENOENT" });
 });
 
 test("web release reads only verified public files from the configured data directory", async (t) => {
-  const { directory, target } = await fixture(t);
+  const { directory, target, publishAtlas } = await fixture(t);
+  await publishAtlas();
   const origin = "https://example.org/editions/";
   const files: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
@@ -119,7 +185,8 @@ test("web release reads only verified public files from the configured data dire
   });
   await installWebRelease(target, { base: origin, webRevision: "frontend", runId: "1" });
   assert.equal(files[0], "deployment.json");
-  assert.equal(files.length, 9);
+  assert.equal(files.length, 10);
+  assert.ok(files.includes("data/atlas-index.json"));
   assert.ok(files.every((name) => !name.includes("public-papers") && !name.includes("signals-v2")));
 });
 

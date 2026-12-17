@@ -18,7 +18,8 @@
       "2026-11-17 analysis loading optimization replaces approximately 121 MB / 302 full-data requests with a complete 1.43 MB published rule result and a 565-byte manifest. New lazy analysis-store measured 8250/3080 raw/gzip, bounded at 9216/3584; the in-browser analysis worker is no longer emitted. The shared workspace gains analysis metadata, a lazy-loader hook and on-demand detail/retrieval controls: measured main 165200 raw bytes, explicit cap 166912 (+3072). All aggregate startup/optional limits, CSS limits and existing dataset caps remain unchanged. The new optional analysis package is independently capped at 2 MiB raw / 512 KiB gzip and the manifest at 8 KiB / 2 KiB; no build changes these limits.",
       "2026-11-17 second analysis startup optimization: ResearchDashboard and its shared chart/style helpers are now lazy. Main JS falls from 165200 to about 125964 raw bytes (new gzip 41098); main CSS from 119567/19961 to 84484/14954. Tightened per-asset main caps, added explicit caps for extracted chunks, and allowed analysis-store 14336/5120 for strict lossless dictionary decoding and semantic SHA verification. The compact analysis package gets a stricter 1.5 MiB/320 KiB cap; legacy v1 publication remains compatible. No algorithm or evidence is removed. CSS aggregate allowance is redistributed from startup to lazy assets while keeping the exact same combined 280768 raw / 53232 gzip ceiling. All JS aggregate ceilings remain unchanged; limits are never rewritten by builds.",
       "2026-11-17 history-first startup: move Sonner to a notification host requested only by the first notice, stop forcing optional Select into vendor-ui, and combine history with its analysis route. The analysis/history per-asset caps are summed, new naturally shared Radix/Floating chunks receive explicit measured caps, and main.js is tightened. Initial JS measured 516256 raw /170983 gzip (versus 574100/185677); the 345-byte native notification fallback keeps chunk failure from replacing the workspace. Reallocate 75776 raw /19456 gzip from initial JS to optional JS: combined JS ceilings remain exactly 13450240 raw /4745728 gzip. Combined CSS and all data ceilings stay unchanged. History/CSS hints precede normal-priority bootstrap; low-priority data was rejected after a real-network A/B regression. Builds never rewrite these limits.",
-      "2026-11-17 security repair pins Vite 8.1.6, source-map-js 1.2.2 and Zod 4.6.6; npm audit reports zero vulnerabilities. Zod v4 retains existing validation/backup contracts but adds schema runtime bytes: initial JS 551716/183906 and optional JS 12870129/4565968 raw/gzip. The new schemas chunk and two schema-using workers receive measured 2% per-asset caps rounded to KiB. Reallocate startup headroom to optional JS: initial caps 576512/188416 and optional caps 12873728/4569600. Combined JS raw cap remains 13450240; combined gzip increases by 12288 bytes (0.26%). All CSS, startup-data, dataset, individual data-shard and publication caps remain unchanged; this is a reviewed security-library delta, not an automatic build adjustment."
+      "2026-11-17 security repair pins Vite 8.1.6, source-map-js 1.2.2 and Zod 4.6.6; npm audit reports zero vulnerabilities. Zod v4 retains existing validation/backup contracts but adds schema runtime bytes: initial JS 551716/183906 and optional JS 12870129/4565968 raw/gzip. The new schemas chunk and two schema-using workers receive measured 2% per-asset caps rounded to KiB. Reallocate startup headroom to optional JS: initial caps 576512/188416 and optional caps 12873728/4569600. Combined JS raw cap remains 13450240; combined gzip increases by 12288 bytes (0.26%). All CSS, startup-data, dataset, individual data-shard and publication caps remain unchanged; this is a reviewed security-library delta, not an automatic build adjustment.",
+      "2026-12-17 Research Atlas adds a separate entry with 73/27 KiB JS and 21/6 KiB CSS allowances. Sync and map controls fit within the original 68/26 KiB JS increase to the optional totals. Its city index and map are separately bounded. The new Folio link, common module preload helper and shared Lucide icons have explicit per-file limits. Folio aggregate startup limits stay unchanged."
     ]
   },
   "initialData": [
@@ -242,8 +243,8 @@
         "gzipBytes": 61440
       },
       "assets/x.js": {
-        "rawBytes": 1024,
-        "gzipBytes": 1024
+        "rawBytes": 5120,
+        "gzipBytes": 2560
       },
       "assets/ai-research-panel.css": {
         "rawBytes": 10240,
@@ -394,8 +395,8 @@
         "gzipBytes": 8192
       },
       "assets/folio.js": {
-        "rawBytes": 59392,
-        "gzipBytes": 22528
+        "rawBytes": 61440,
+        "gzipBytes": 23552
       },
       "assets/git-branch.js": {
         "rawBytes": 1024,
@@ -468,6 +469,42 @@
       "assets/workspace-format.js": {
         "rawBytes": 1024,
         "gzipBytes": 1024
+      },
+      "assets/modulepreload-polyfill.js": {
+        "rawBytes": 1024,
+        "gzipBytes": 512
+      },
+      "assets/book-open.js": {
+        "rawBytes": 512,
+        "gzipBytes": 512
+      },
+      "assets/plus.js": {
+        "rawBytes": 512,
+        "gzipBytes": 512
+      },
+      "assets/chevron-right.js": {
+        "rawBytes": 512,
+        "gzipBytes": 512
+      },
+      "assets/sliders-horizontal.js": {
+        "rawBytes": 512,
+        "gzipBytes": 512
+      },
+      "assets/chevron-up.js": {
+        "rawBytes": 512,
+        "gzipBytes": 512
+      },
+      "assets/folio-client.js": {
+        "rawBytes": 2560,
+        "gzipBytes": 1280
+      },
+      "assets/atlas.js": {
+        "rawBytes": 74752,
+        "gzipBytes": 27648
+      },
+      "assets/atlas.css": {
+        "rawBytes": 21504,
+        "gzipBytes": 6144
       }
     },
     "totals": {
@@ -480,12 +517,12 @@
         "gzipBytes": 15872
       },
       "optionalJs": {
-        "rawBytes": 13451264,
-        "gzipBytes": 4769792
+        "rawBytes": 13520896,
+        "gzipBytes": 4796416
       },
       "optionalCss": {
-        "rawBytes": 280768,
-        "gzipBytes": 53232
+        "rawBytes": 302272,
+        "gzipBytes": 59376
       },
       "initialData": {
         "rawBytes": 14680064,
@@ -554,6 +591,18 @@
         "gzipBytes": 1024,
         "fileRawBytes": 2048,
         "fileGzipBytes": 1024
+      },
+      "atlas-index": {
+        "rawBytes": 8388608,
+        "gzipBytes": 2097152,
+        "fileRawBytes": 8388608,
+        "fileGzipBytes": 2097152
+      },
+      "atlas-map": {
+        "rawBytes": 950272,
+        "gzipBytes": 327680,
+        "fileRawBytes": 950272,
+        "fileGzipBytes": 327680
       }
     }
   },
@@ -609,9 +658,17 @@
       "id": "paper-overview",
       "kind": "file",
       "path": "data/paper-overview.json"
+    },
+    {
+      "id": "atlas-index",
+      "path": "atlas-data/index.json",
+      "kind": "file"
+    },
+    {
+      "id": "atlas-map",
+      "path": "atlas-map/world.json",
+      "kind": "file"
     }
   ],
-  "initialDynamicEntries": [
-    "components/folio.js"
-  ]
+  "initialDynamicEntries": ["components/folio.js"]
 }

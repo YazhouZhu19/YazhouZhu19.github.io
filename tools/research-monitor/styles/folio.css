@@ -2564,3 +2564,44 @@ summary {
     letter-spacing: -0.037em;
   }
 }
+
+.atlasEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  margin-right: auto;
+  color: var(--pine);
+  font-size: 14px;
+  font-weight: 500;
+  padding-left: 20px;
+  border-left: 1px solid var(--rule);
+}
+.atlasEntry:hover {
+  text-decoration: underline;
+}
+@media (max-width: 979px) {
+  .siteNav {
+    gap: 12px;
+  }
+  .atlasEntry {
+    padding-left: 12px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .siteNav {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .siteNav .sections {
+    width: 100%;
+  }
+  .atlasEntry {
+    width: 100%;
+    padding: 8px 0;
+    justify-content: center;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+}

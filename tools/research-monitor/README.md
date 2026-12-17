@@ -4,6 +4,27 @@ Medical image analysis papers, open-source projects, news and rule-based evidenc
 
 [Analysis](docs/integrated-analysis.md) uses deterministic rules without a language model. It ranks mainstream directions across three sources, shows problems, techniques and applications, and compares two consecutive 90-day periods. The niche view separates a library-wide shortlist from [reviewed histories](docs/longitudinal-analysis.md) with dated paper, dataset and repository evidence. TF-IDF and BM25 suggestions are leads for review. Team outlook offers a separate AI workflow for a selected public author or user-confirmed name/ORCID watchlist. See [FORESIGHT.md](FORESIGHT.md) for AI models, evidence selection, inference limits and the retained legacy diagnostics.
 
+## Research Atlas
+
+The **Research Atlas** link in both Folio navigation bars opens `/research-monitor/atlas/`. Its React entry, globe, map and affiliation index load only on that page. Choose a city on the map or in the explorer, then use **Links** to inspect papers shared with another city. The timeline plays the last twelve calendar months. **All** includes older papers.
+
+The map checks the same deployment as Folio on open, on tab return and every five minutes while visible. It downloads a changed index and the corresponding edition, verifies both SHA-256 digests and checks the generation, date and paper count. The status button checks again on demand. A slow or unavailable first release falls back to the bundled snapshot. A failed check leaves an open edition in place. The independent data build updates the map alongside the catalog, without a web rebuild.
+
+Dates refer to publications. Locations are approximate city centres or institution coordinates. The index uses the Folio byline first. Supplementary author affiliations from OpenAlex or Crossref are identified in the paper view. Inferred city matches carry a separate label. Institution aliases can split or conflate records. **Teams** shows recurring coauthor groups inferred from common bylines, with the supporting papers available for inspection. A group needs at least two authors at one institution on two or more works in the edition. Date and topic filters retain groups with any matching evidence. Links count each shared work once per city pair, including authors with dual affiliations. For readability the globe draws only a selection of links. The city list includes every mapped partner on the matching papers.
+
+Run from `tools/research-monitor` after installing dependencies.
+
+```sh
+# Develop with the configured data service and the bundled fallback
+npm run dev
+# Rebuild a standalone HTML preview from those same resources
+npm run atlas:preview -- .test-build/Research-Atlas.html
+# Refresh the index explicitly from a local verified data publication
+npm run atlas:build -- ../../../imaging-folio-data/tools/research-monitor/dist
+```
+
+The standalone file opens directly from disk. The original paper links and the return link to the public Folio require internet access. This offline file is fixed at export. Site builds install the matching fallback automatically when the data release includes an Atlas. See [geocoding and coverage](https://github.com/YazhouZhu19/imaging-folio-data/tree/main/tools/research-monitor/scripts/atlas-data), [basemap sources](public/atlas-map/README.md) and [software notices](public/atlas-map/licenses.txt).
+
 ## Operation
 
 The [data repository](https://github.com/YazhouZhu19/imaging-folio-data) owns collection, source history, verification, analysis and publication. This repository builds the web client and packages a verified fallback. See [release boundaries and local testing](docs/independent-publication.md) for the current process.

@@ -14,7 +14,7 @@ async function start() {
   } catch (error) {
     console.error("Could not load Imaging Folio", error);
     $("main").innerHTML =
-      `<h1 class="space">Imaging Folio</h1><p class="mt">The current edition is unavailable. Please try again.</p><div class="actionbar"><button class="btn primary" id="retry">Try again</button><a class="link" href="${import.meta.env.BASE_URL}?workspace=advanced">Advanced workspace</a></div>`;
+      `<h1 class="space">Imaging Folio</h1><p class="mt">The current edition is unavailable. Please try again.</p><div class="actionbar"><button class="btn primary" id="retry">Try again</button><a class="link" href="${import.meta.env.BASE_URL}?workspace=advanced">Advanced workspace</a><a class="link" href="${import.meta.env.BASE_URL}atlas/">Research Atlas</a></div>`;
     $("retry").onclick = () => location.reload();
   }
 }
@@ -343,7 +343,7 @@ async function mount({ client, review: R, prior }) {
    .map(([id, t]) => `<button data-a="go:${id}" ${S.view === id ? 'aria-current="page"' : ""}>${t}</button>`)
    .join(
      "",
-   )}</div><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
+   )}</div><a class="atlasEntry" href="${import.meta.env.BASE_URL}atlas/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.7" ry="10"/><path d="M2 12h20"/></svg>Research Atlas</a><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
     if (refresh) $("mast").prepend(refresh);
     $("foot").innerHTML =
       `<div class="line between wrap foot">${logo()}<span class="small mute">Medical image analysis · ${date} edition</span><div class="line">${workspace()}${btn("sources", "Data sources", "link")}${btn("rules", "Review criteria", "link")}</div></div>`;

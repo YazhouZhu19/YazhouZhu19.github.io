@@ -9,6 +9,7 @@ import {
   stableAnalysisContent,
 } from "../lib/analysis-transport";
 import { webDataUrl } from "./web-config";
+import { atlasLimit, verifyAtlas } from "./atlas-build";
 
 type Source = {
   base: string;
@@ -69,11 +70,14 @@ export async function installWebRelease(output: string, source: Source) {
   const deployment = json(await read("deployment.json", null, 8192));
   assert.equal(deployment.schemaVersion, 2);
   assert.ok(deployment.sourceRevision && deployment.role !== "web", "Expected a data publication");
-  const [editionBytes, manifestBytes, packed, legacy] = await Promise.all([
+  const [editionBytes, manifestBytes, packed, legacy, atlas] = await Promise.all([
     read("data/folio-edition.json", deployment.folioEditionSha256, 512 * 1024),
     read("data/analysis-manifest-v2.json", deployment.analysisManifestV2Sha256, 8192),
     read("data/analysis-summary-v2.json", deployment.analysisSnapshotV2Sha256, 2 * 1024 ** 2),
     read("data/analysis-summary.json", deployment.analysisSnapshotSha256, 8 * 1024 ** 2),
+    deployment.atlasSha256 === undefined
+      ? undefined
+      : read("data/atlas-index.json", deployment.atlasSha256, atlasLimit),
   ]);
   const edition = json(editionBytes);
   const manifest = parseAnalysisManifestV2(json(manifestBytes));
@@ -111,6 +115,16 @@ export async function installWebRelease(output: string, source: Source) {
     ["analysis-bootstrap-v2.json", packed],
     ["analysis-bootstrap.json", legacy],
   ]);
+  // Pages excludes dist/data to preserve the frozen compatibility URLs.
+  // Older releases lack an atlas entirely and keep the bundled map edition.
+  if (atlas) {
+    verifyAtlas(atlas, edition, deployment.folioEditionSha256);
+    files.set("data/atlas-index.json", atlas);
+  }
+  files.set(
+    "atlas-data/index.json",
+    atlas ?? (await readFile(new URL("../public/atlas-data/index.json", import.meta.url))),
+  );
   const buckets = Object.entries<string>(edition.abstracts);
   for (const [path] of buckets)
     if (!/^folio-abstracts\/[0-3][a-f0-9]\.json$/.test(path))
@@ -149,6 +163,7 @@ export async function installWebRelease(output: string, source: Source) {
     dataRunId: deployment.runId,
   };
   await mkdir(join(output, "data", "folio-abstracts"), { recursive: true });
+  await mkdir(join(output, "atlas-data"), { recursive: true });
   // Use the same fallback URLs under vite preview and the assembled Pages site.
   await mkdir(join(output, "folio-cache", "folio-abstracts"), { recursive: true });
   for (const [path, bytes] of [...files]) {
