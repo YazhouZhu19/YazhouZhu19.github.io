@@ -358,6 +358,36 @@ test("implementation evidence is mirrored only when linked to the exact integrit
   await publish(JSON.stringify([row.slice(0, -1)]));
   await assert.rejects(build, /Invalid implementationAudit companion/);
   assert.equal(await readFile(saved, "utf8"), current);
+  const verification = {
+    total: 1,
+    removed: 0,
+    large: 1,
+    executed: 1,
+    attempted: 0,
+    "syntax-only": 0,
+    "not-run": 0,
+  };
+  const extra = {
+    large: true,
+    previous: "partial",
+    run: "executed",
+    links: [],
+    runtime: {
+      revision: "a".repeat(40),
+      oid: "d".repeat(40),
+      sha256: "1".repeat(64),
+      language: "Python",
+      path: "metric.py",
+    },
+  };
+  const extended = JSON.stringify([[...row, extra]]);
+  await publish(extended, { verification });
+  await build();
+  assert.equal(await readFile(saved, "utf8"), extended);
+  await publish(extended, { verification: { ...verification, executed: 0 } });
+  await assert.rejects(build, /Verification summary mismatch/);
+  await publish(JSON.stringify([[...row, { ...extra, runtime: null }]]), { verification });
+  await assert.rejects(build, /Invalid implementationAudit companion/);
   for (const revision of [null, "e".repeat(64)]) {
     const valid = JSON.stringify([[...row.slice(0, -1), revision]]);
     await publish(valid);

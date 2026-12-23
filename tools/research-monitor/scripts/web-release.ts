@@ -188,11 +188,37 @@ export async function installWebRelease(output: string, source: Source) {
           rows.every(
             (row) =>
               Array.isArray(row) &&
-              row.length === width &&
+              (row.length === width ||
+                (field === "implementationAudit" &&
+                  row.length === 17 &&
+                  manifest.verification &&
+                  typeof row[16]?.large === "boolean" &&
+                  Array.isArray(row[16].links) &&
+                  ["executed", "attempted", "syntax-only", "not-run"].includes(row[16].run) &&
+                  (row[16].run === "not-run"
+                    ? !row[16].runtime
+                    : row[16].runtime?.revision &&
+                      row[16].runtime?.oid &&
+                      gitObject(row[16].runtime.revision) &&
+                      gitObject(row[16].runtime.oid) &&
+                      /^[a-f0-9]{64}$/.test(row[16].runtime.sha256)))) &&
               (field !== "implementationAudit" || [row[3], row[4], row[11], row[15]].every(gitObject)),
           ),
         `Invalid ${field} companion`,
       );
+      if (field === "implementationAudit" && manifest.verification) {
+        const checked = rows.filter((r) => r[16]);
+        const v = manifest.verification;
+        assert.ok(
+          v.total === checked.length &&
+            v.large === checked.filter((r) => r[16].large).length &&
+            v.removed === checked.filter((r) => r[14] === "removed").length &&
+            ["executed", "attempted", "syntax-only", "not-run"].every(
+              (k) => v[k] === checked.filter((r) => r[16].run === k).length,
+            ),
+          "Verification summary mismatch",
+        );
+      }
       files.set(`integrity/${mirror}.json`, bytes);
     }
     files.set("integrity/report.json", integrity);

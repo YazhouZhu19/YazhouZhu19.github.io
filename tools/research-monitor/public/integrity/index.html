@@ -1231,6 +1231,14 @@
         }
       }
 
+      .verification-panel {
+        margin: 1rem 0;
+        border-block: 1px solid var(--line);
+        padding: 0.3rem 0 0.8rem;
+      }
+      .impl-row .note {
+        overflow-wrap: anywhere;
+      }
       .followup-counts {
         border-top: 1px solid #c5d2c6;
         padding-top: 10px;
@@ -1396,6 +1404,7 @@
         "synthetic-or-simulated": ["合成或模拟", "Synthetic or simulated"],
         "random-labels-mentioned": ["随机标签", "Random labels"],
         priority: ["优先复核", "Priority review"],
+        latest: ["本轮优先复核", "Latest priority review"],
         followup: ["追加复核", "Follow-up review"],
         "no-implementation": ["未提供公开实现", "No public implementation"],
         "empty-repository": ["确认空仓库", "Confirmed empty repository"],
@@ -1409,7 +1418,7 @@
       const outcomes = ["retained", "review", "removed", "changed"];
       const narrative = ["fullText", "figures", "citations", "code", "reproduction"];
       const decision = (r) =>
-        (r.followup || r.priority || r.deep)?.outcome === "retained" ? "retained" : r.state;
+        (r.latest || r.followup || r.priority || r.deep)?.outcome === "retained" ? "retained" : r.state;
       const hasReviews = (d) => d.records.some((r) => r.deep);
       const sectionNumber = (d, index) => "0" + (hasReviews(d) ? index + 1 : index);
       const coverage = ["checked", "missing", "failed", "pending"];
@@ -1468,11 +1477,11 @@
         const data = await checkedJSON(bytes, hash);
         const count = (value) => Number.isSafeInteger(value) && value >= 0;
         function validReview(r) {
-          const current = r.followup || r.priority;
+          const current = r.latest || r.followup || r.priority;
           const applies = (a) =>
             (a.outcome === "retained" ? "context" : a.outcome === "changed" ? "review" : a.outcome) ===
             r.state;
-          for (const p of [r.priority, r.followup]) {
+          for (const p of [r.priority, r.followup, r.latest]) {
             if (p == null) continue;
             if (
               !outcomes.includes(p.outcome) ||
@@ -1657,7 +1666,8 @@
         const impl = key === "impl";
         const states = impl ? implementationStatus : auditStatus;
         for (const row of rows) {
-          if (!Array.isArray(row) || row.length !== (impl ? 16 : 9)) throw Error("Invalid repository entry");
+          if (!Array.isArray(row) || !(impl ? [16, 17].includes(row.length) : row.length === 9))
+            throw Error("Invalid repository entry");
           const [slug, time, status, commit, tree] = row;
           const canonical = row[impl ? 13 : 7],
             outcome = row[impl ? 14 : 8];
@@ -1680,6 +1690,7 @@
               (path != null && typeof path !== "string") ||
               !oid(blob) ||
               !oid(row[15]) ||
+              (row.length === 17 && (!meta.verification || !validVerification(row[16], oid))) ||
               typeof detail !== "string"
             )
               throw Error("Invalid implementation evidence");
@@ -1688,6 +1699,8 @@
           if (ids.has(id)) throw Error("Duplicate repository observation");
           ids.add(id);
         }
+        if (impl && meta.verification && rows.filter((r) => r[16]).length !== meta.verification.total)
+          throw Error("Verification count mismatch");
         return { bytes, rows };
       }
       // Both evidence files load separately, on demand. A fallback must match
@@ -1790,7 +1803,12 @@
 
       function reviewCounts(records, scope) {
         const titles = {
-          all: scope === "priority" ? t("全部记录", "All cases") : t("追加复核", "Follow-ups"),
+          all:
+            scope === "priority"
+              ? t("全部记录", "All cases")
+              : scope === "latest"
+                ? t("本轮复核", "Latest round")
+                : t("追加复核", "Follow-ups"),
           review: label("review"),
           retained: label("retained"),
           removed: label("removed"),
@@ -1810,7 +1828,7 @@
       function priorityPanel(records) {
         if (!records.length) return "";
         const latest = records
-          .map((r) => (r.followup || r.priority).reviewed)
+          .map((r) => (r.latest || r.followup || r.priority).reviewed)
           .sort()
           .at(-1);
         const papers = records.filter((r) => r.kind === "paper").length;
@@ -1820,6 +1838,7 @@
         <p class="tip">${t(`${n(papers)} 篇论文与 ${n(records.length - papers)} 个项目。${next.length ? "显示最新处置，追加复核属于这批记录。" : "逐条列出核查依据、结果复算和处理决定。"}`, `${n(papers)} papers and ${n(records.length - papers)} projects. ${next.length ? "Current decisions include the follow-ups below." : "Each case includes the evidence, result checks and decision."}`)}</p>
         <div class="case-counts">${reviewCounts(records, "priority")}</div>
         ${next.length ? `<div class="followup-counts" id="followup">${reviewCounts(next, "followup")}</div>` : ""}
+        ${loaded.latest.length ? `<div class="followup-counts" id="latest">${reviewCounts(loaded.latest, "latest")}</div>` : ""}
         <form id="priority-searchbox" class="priority-searchbox" role="search" aria-label="${label("priority")}">
           <input id="priority-search" type="search" aria-label="${t("搜索优先复核记录", "Search priority reviews")}" placeholder="${t("论文、项目或证据", "Title, project or evidence")}">
           <button type="submit">${t("搜索", "Search")}</button>
@@ -1828,7 +1847,7 @@
       function priorityNotes(r, key) {
         const a = r[key];
         if (!a) return "";
-        const previous = key === "priority" && r.followup;
+        const previous = (key === "priority" && r.followup) || (key === "followup" && r.latest);
         const links = a.links.map((l) => safeLink(l.url, l.label)).join("");
         const keys = [
           ["evidence", t("核查依据", "Evidence")],
@@ -1836,7 +1855,7 @@
           ["result", previous ? t("此前决定", "Earlier decision") : t("处理依据", "Decision")],
         ];
         return `<div class="review-notes ${key}-notes">
-          <div class="eyebrow">${previous ? t("首次优先复核", "Initial priority review") : label(key)} · ${esc(a.reviewed)} · ${label(a.outcome)}</div>
+          <div class="eyebrow">${previous && key === "priority" ? t("首次优先复核", "Initial priority review") : label(key)} · ${esc(a.reviewed)} · ${label(a.outcome)}</div>
           ${a.outcome === "changed" ? `<p class="warning">${t("证据已更改，以下复核结论仅适用于早前版本。", "Evidence changed after this review. These findings apply to the earlier version.")}</p>` : ""}
           ${previous || a.outcome === "changed" ? `<p>${esc(a.summary)}</p>` : ""}
           <dl>${keys.map(([k, title]) => `<dt>${title}</dt><dd>${esc(a[k])}</dd>`).join("")}</dl>
@@ -1890,6 +1909,77 @@
         partial: ["核查未完成", "Partial check"],
         unavailable: ["无法访问", "Unavailable"],
       };
+      const runLabels = {
+        executed: ["函数已返回数值", "Function returned a value"],
+        attempted: ["已尝试但未取得数值", "Attempted without a numeric result"],
+        "syntax-only": ["仅通过语法检查", "Syntax check only"],
+        "not-run": ["未执行", "No execution"],
+      };
+      function validVerification(v, oid) {
+        const r = v?.runtime;
+        return (
+          v &&
+          typeof v.large === "boolean" &&
+          Object.hasOwn(implementationStatus, v.previous) &&
+          Object.hasOwn(runLabels, v.run) &&
+          Array.isArray(v.links) &&
+          v.links.every((x) => typeof x === "string" && x.startsWith("https://")) &&
+          (v.run === "not-run"
+            ? !r
+            : r &&
+              r.revision &&
+              r.oid &&
+              oid(r.revision) &&
+              oid(r.oid) &&
+              typeof r.path === "string" &&
+              /^[0-9a-f]{64}$/.test(r.sha256))
+        );
+      }
+      const sourceScopes = {
+        verification: ["本轮复查", "Rechecked projects"],
+        uncapped: ["取消候选上限", "Large repositories"],
+        runtime: ["函数返回数值", "Numeric outputs"],
+        attempted: runLabels.attempted,
+        "syntax-only": runLabels["syntax-only"],
+        "not-run": runLabels["not-run"],
+        "previous-inconclusive": ["原先证据不足", "Previously inconclusive"],
+        "previous-materials": ["原先只有辅助材料", "Previously supporting materials"],
+        "previous-partial": ["原先未完整核查", "Previously partial"],
+        "previous-unavailable": ["原先无法访问", "Previously unavailable"],
+      };
+      function matchScope(v, s) {
+        if (!v) return false;
+        if (s === "verification") return true;
+        if (s === "uncapped") return v.large;
+        if (s === "runtime") return v.run === "executed";
+        if (s.startsWith("previous-")) return s === "previous-" + v.previous;
+        return s === v.run;
+      }
+      function verificationPanel(v) {
+        if (!v) return "";
+        return `<div class="verification-panel">
+          <div class="followup-counts">${[
+            ["verification", v.total],
+            ["uncapped", v.large],
+            ["runtime", v.executed],
+          ]
+            .map(([k, num]) => `<a href="#${k}">${t(...sourceScopes[k])} <strong>${n(num)}</strong> ↓</a>`)
+            .join("")}</div>
+          <p class="tip">${t(`本轮移除 ${n(v.removed)} 个项目。大型仓库列举全部候选路径，文件读取数另列。运行检查只调用隔离环境下的独立函数，使用合成输入。返回数值不能证明整个项目可运行或论文结果可复现。`, `${n(v.removed)} projects removed in this round. Large trees include every candidate path. The file count shows how many were read. Isolated functions used synthetic inputs. A numeric response does not verify a complete pipeline or reproduce a paper.`)}</p>
+          <p class="tip">${["attempted", "syntax-only", "not-run"].map((k) => t(...runLabels[k]) + " · " + n(v[k])).join("　")}</p>
+        </div>`;
+      }
+      function runDetails(v, project) {
+        if (!v) return "";
+        const r = v.runtime;
+        const path = r?.path.split("/");
+        const url = path?.every((p) => p && p !== "." && p !== "..")
+          ? project + "/blob/" + r.revision + "/" + path.map(encodeURIComponent).join("/")
+          : "";
+        return `<div class="note">${t("上轮", "Prior")} · ${t(...implementationStatus[v.previous])}${v.large ? " · " + t(...sourceScopes.uncapped) : ""}</div>
+          <div class="note">${t(...runLabels[v.run])}${url ? " · " + safeLink(url, r.language + " / " + r.path) : ""}</div>
+          ${v.links.length ? `<div class="links">${v.links.map((u, i) => safeLink(u, t("证据", "Evidence") + " " + (i + 1))).join("")}</div>` : ""}`;
+      }
       function implementationPanel(a) {
         if (!a) return "";
         const stat = (key, text) => `<div><dt>${text}</dt><dd>${n(a[key])}</dd></div>`;
@@ -1898,7 +1988,7 @@
           <div class="heading"><h2 id="impl-title">${t("源代码深查", "Source code checks")}</h2>
             <span class="stamp">${t("已核查", "Checked")} · ${n(a.checked)} / ${n(a.total)}</span>
           </div>
-          <p class="tip">${t(`首批 ${n(a.original)} 个项目。递归检查子目录并读取可用文件。可能包括其它版本的示例。代码存在不表示已验证其可运行。`, `The initial set covered ${n(a.original)} projects. Checks look inside subdirectories and read available files. Examples can come from other revisions. Execution remains unverified.`)}</p>
+          <p class="tip">${t(`首批 ${n(a.original)} 个项目。递归检查子目录并读取可用文件。可能包括其它版本的示例。代码证据与运行结果分别记录。`, `The initial set covered ${n(a.original)} projects. Checks look inside subdirectories and read available files. Examples can come from other revisions. Execution checks are reported separately.`)}</p>
           <dl class="repo-counts">
             ${stat("complete", t("完整目录树", "Complete trees"))}
             ${stat("files", t("已读取文件", "Files examined"))}
@@ -1907,6 +1997,7 @@
             ${stat("review", label("review"))}
             ${stat("removed", t("全部原因移除", "Removed for any reason"))}
           </dl>
+          ${verificationPanel(a.verification)}
           <div class="repo-controls">
             <button id="impl-browse" class="audit-button" aria-controls="impl-browser" aria-expanded="${directories.impl.state.open}">${t("查看文件证据", "Browse file evidence")} ↓</button>
             ${noCode ? `<a href="#no-implementation">${t("因无实现而移除", "Removed for no implementation")} · ${n(noCode)} ↓</a>` : ""}
@@ -1968,6 +2059,7 @@
           </div>
           <div><strong>${other && state === "implementation" ? t("其他版本中有代码", "Code on another revision") : t(...implementationStatus[state])}</strong>
             <span class="note">${esc(detail)}</span>
+            ${runDetails(row[16], project)}
             ${available ? "" : `<span class="note">${t("无法判断是否存在实现。", "Implementation remains unknown.")}</span>`}
           </div>
           <div>${scope}
@@ -2052,7 +2144,7 @@
           <input type="search" id="${key}-search" aria-label="${source ? t("搜索文件证据", "Search file evidence") : t("查找仓库", "Search repositories")}" placeholder="${source ? t("仓库、文件名、哈希或核查依据", "Repository, file, hash or evidence") : t("账号、项目、提交或目录哈希", "Owner, repository, commit or tree hash")}">
           <select id="${key}-state" aria-label="${source ? t("文件核查结果", "Source evidence") : t("仓库状态", "Repository status")}">
             <option value="">${source ? t("全部文件核查结果", "All findings") : t("全部仓库状态", "All repository statuses")}</option>
-            ${select(Object.keys(labels), (k) => t(...labels[k]))}${source ? `<option value="other-revision">${t("仅看其他版本的示例", "Other revisions")}</option>` : ""}
+            ${source && a.verification ? select(Object.keys(sourceScopes), (k) => t(...sourceScopes[k])) : ""}${select(Object.keys(labels), (k) => t(...labels[k]))}${source ? `<option value="other-revision">${t("仅看其他版本的示例", "Other revisions")}</option>` : ""}
           </select>
           <select id="${key}-decision" aria-label="${source ? t("代码核查处置", "Code review decision") : t("仓库处理结果", "Repository decision")}">
             <option value="">${t("全部处理结果", "All decisions")}</option>
@@ -2106,13 +2198,23 @@
             .filter(Boolean);
           filtered = rows.filter((row) => {
             if (repoState.exact && repoState.exact !== row[0]) return false;
-            if (source && repoState.status === "other-revision") {
+            if (source && Object.hasOwn(sourceScopes, repoState.status)) {
+              if (!matchScope(row[16], repoState.status)) return false;
+            } else if (source && repoState.status === "other-revision") {
               if (!row[15] || row[15] === row[3]) return false;
             } else if (repoState.status && repoState.status !== row[2]) return false;
             if (repoState.decision && repoState.decision !== row[source ? 14 : 8]) return false;
             if (!words.length) return true;
             const fields = [row[0], row[3], row[4], row[source ? 13 : 7]];
-            if (source) fields.push(row[10], row[11], row[12], row[15]);
+            if (source)
+              fields.push(
+                row[10],
+                row[11],
+                row[12],
+                row[15],
+                row[16]?.runtime?.path,
+                row[16]?.runtime?.sha256,
+              );
             const text = fields.join(" ").toLowerCase();
             return words.every((word) => text.includes(word));
           });
@@ -2452,7 +2554,7 @@
     <div class="tabs" id="tabs" role="group" aria-label="${t("处理状态", "Decision")}"></div>
     <div class="filter">
       <input type="search" id="search" aria-label="${t("搜索处理记录", "Search decisions")}" placeholder="${t("搜索论文标题、项目名、DOI、PMID 或证据", "Search title, project, DOI, PMID or evidence")}">
-      ${hasReviews(d) || loaded.priority.length || loaded.followup.length || loaded.noImplementation || loaded.emptyCount || d.expanded ? `<select id="scope" aria-label="${t("复核范围", "Review scope")}"><option value="">${t("所有提示记录", "All flagged records")}</option>${options([...(loaded.priority.length ? ["priority"] : []), ...(loaded.followup.length ? ["followup"] : []), ...(loaded.noImplementation ? ["no-implementation"] : []), ...(loaded.emptyCount ? ["empty-repositories"] : []), ...(d.expanded ? ["extra", ...contextTags] : []), ...(hasReviews(d) ? ["deep", "limited", "recalculated"] : []), ...(d.records.some((r) => r.deep?.outcome === "changed") ? ["changed"] : [])])}</select>` : ""}
+      ${hasReviews(d) || loaded.priority.length || loaded.followup.length || loaded.noImplementation || loaded.emptyCount || d.expanded ? `<select id="scope" aria-label="${t("复核范围", "Review scope")}"><option value="">${t("所有提示记录", "All flagged records")}</option>${options([...(loaded.priority.length ? ["priority"] : []), ...(loaded.latest.length ? ["latest"] : []), ...(loaded.followup.length ? ["followup"] : []), ...(loaded.noImplementation ? ["no-implementation"] : []), ...(loaded.emptyCount ? ["empty-repositories"] : []), ...(d.expanded ? ["extra", ...contextTags] : []), ...(hasReviews(d) ? ["deep", "limited", "recalculated"] : []), ...(d.records.some((r) => r.deep?.outcome === "changed") ? ["changed"] : [])])}</select>` : ""}
       <select id="kind" aria-label="${t("记录类型", "Record type")}"><option value="">${t("论文及项目", "Both types")}</option>${options(kinds)}</select>
       <select id="family" aria-label="${t("证据类型", "Evidence type")}"><option value="">${t("全部证据", "All evidence")}</option>${options(families)}</select>
       <button id="clear">${t("重置", "Reset")}</button>
@@ -2496,7 +2598,7 @@
       }
       function item(r) {
         const title = r.title || r.doi || r.id;
-        const latest = r.followup || r.priority || r.deep;
+        const latest = r.latest || r.followup || r.priority || r.deep;
         const isEmpty = r.reason === "empty-repository";
         const noCode = r.reason === "no-implementation";
         const projectRemoval = isEmpty || noCode;
@@ -2529,8 +2631,8 @@
             ? (r.deep && r.state !== "removed" ? t("筛查分 ", "Screening score ") : t("规则分 ", "Score ")) +
               n(r.score)
             : "",
-          r.followup || r.priority
-            ? `<span class="audit-badge">${label(r.followup ? "followup" : "priority")} · ${esc(latest.reviewed)}</span>`
+          r.latest || r.followup || r.priority
+            ? `<span class="audit-badge">${label(r.latest ? "latest" : r.followup ? "followup" : "priority")} · ${esc(latest.reviewed)}</span>`
             : r.deep
               ? label("deep") + " · " + esc(r.deep.reviewed)
               : esc(r.date),
@@ -2544,7 +2646,7 @@
         "",
       )}</span>${latest ? `<span class="review-summary">${esc(latest.outcome === "changed" ? t("旧版证据已有变化，需重新复核。", "Evidence has changed since the last review.") : latest.summary)}</span>` : ""}</span>
     </summary>
-    <div class="evidence">${priorityNotes(r, "followup")}${priorityNotes(r, "priority")}${reviewNotes(r)}
+    <div class="evidence">${priorityNotes(r, "latest")}${priorityNotes(r, "followup")}${priorityNotes(r, "priority")}${reviewNotes(r)}
     ${noCode ? `<p class="tip">${t("所查公开版本未提供项目实现。此收录决定不认定学术不端。", "The reviewed public version lacked an implementation. This catalog decision makes no finding of misconduct.")} ${loaded.data.implementationAudit && isSlug(slug) ? `<a href="#implementation/${esc(encodeURIComponent(slug))}">${t("查看文件证据", "See file evidence")} ↑</a>` : ""}</p>` : ""}
     ${isEmpty ? `<p class="tip">${t("因没有可用提交而移除。该处置不认定学术不端。", "Removed for an empty commit history. This catalog decision makes no finding of misconduct.")}</p>` : ""}
     ${loaded.data.expanded?.profiles?.[r.id]?.length ? `<div class="tip">${t("方法提及", "Method mentions")} · ${loaded.data.expanded.profiles[r.id].map(label).join(" · ")}</div>` : ""}
@@ -2573,6 +2675,8 @@
             if (!x?.profiles?.[r.id]?.includes(filter.scope)) return false;
           } else if (filter.scope === "priority") {
             if (!r.priority) return false;
+          } else if (filter.scope === "latest") {
+            if (!r.latest) return false;
           } else if (filter.scope === "followup") {
             if (!r.followup) return false;
           } else if (filter.scope === "no-implementation") {
@@ -2599,7 +2703,7 @@
             label(r.reason),
             label(decision(r)),
             r.date,
-            ...["priority", "followup"].flatMap((k) => {
+            ...["priority", "followup", "latest"].flatMap((k) => {
               const a = r[k];
               return a
                 ? [
@@ -2647,37 +2751,42 @@
                 "仅显示优先复核记录。展开可查看本次复核依据和结论。",
                 "Priority reviews only. Open a record for the latest evidence and decision.",
               )
-            : filter.scope === "followup"
+            : filter.scope === "latest"
               ? t(
-                  "仅列出追加复核。最新依据排在此前记录之前。",
-                  "Follow-up cases only. Updated evidence appears before the earlier notes.",
+                  "仅显示本轮优先复核。可展开查看三轮证据和最新决定。",
+                  "Latest round only. Open each case for three rounds of evidence and the current decision.",
                 )
-              : filter.scope === "no-implementation"
+              : filter.scope === "followup"
                 ? t(
-                    "仅列出因缺少公开实现而移除的记录。",
-                    "Showing projects removed for lack of a public implementation.",
+                    "仅列出追加复核。最新依据排在此前记录之前。",
+                    "Follow-up cases only. Updated evidence appears before the earlier notes.",
                   )
-                : filter.scope === "empty-repositories"
+                : filter.scope === "no-implementation"
                   ? t(
-                      "显示所有因提交历史为空而移除的仓库。",
-                      "Showing repositories removed because their commit histories were empty.",
+                      "仅列出因缺少公开实现而移除的记录。",
+                      "Showing projects removed for lack of a public implementation.",
                     )
-                  : filter.scope === "extra"
+                  : filter.scope === "empty-repositories"
                     ? t(
-                        "显示扩展规则产生的待复核线索。",
-                        "Showing leads from the additional screening rules.",
+                        "显示所有因提交历史为空而移除的仓库。",
+                        "Showing repositories removed because their commit histories were empty.",
                       )
-                    : filter.scope
+                    : filter.scope === "extra"
                       ? t(
-                          "仅显示经过深度复核的记录。复核说明使用英文。",
-                          "Showing deep reviews only. Use Reset to see all flagged records.",
+                          "显示扩展规则产生的待复核线索。",
+                          "Showing leads from the additional screening rules.",
                         )
-                      : filter.exact
+                      : filter.scope
                         ? t(
-                            "正在查看单条记录。重置可查看全部记录。",
-                            "Viewing a linked decision. Use Reset to see all flagged records.",
+                            "仅显示经过深度复核的记录。复核说明使用英文。",
+                            "Showing deep reviews only. Use Reset to see all flagged records.",
                           )
-                        : "";
+                        : filter.exact
+                          ? t(
+                              "正在查看单条记录。重置可查看全部记录。",
+                              "Viewing a linked decision. Use Reset to see all flagged records.",
+                            )
+                          : "";
         el("scope-note").hidden = !el("scope-note").textContent;
         const start = filter.page * pageSize;
         const stop = Math.min(start + pageSize, list.length);
@@ -2700,6 +2809,21 @@
       }
       function followLink() {
         const target = location.hash.slice(1);
+        if (
+          ["verification", "uncapped", "runtime"].includes(target) &&
+          loaded.data.implementationAudit?.verification
+        ) {
+          Object.assign(directories.impl.state, {
+            query: "",
+            exact: "",
+            status: target,
+            decision: "",
+            page: 0,
+          });
+          el("impl-browser").replaceChildren();
+          toggleDirectory("impl", true, true);
+          return;
+        }
         if (
           (target === "implementations" || target.startsWith("implementation/")) &&
           loaded.data.implementationAudit
@@ -2733,6 +2857,7 @@
           resetList({ scope: target, state: "removed", kind: "github" });
         } else if (
           (target.startsWith("priority-") && loaded.priority.length) ||
+          (target.startsWith("latest-") && loaded.latest.length) ||
           (target.startsWith("followup-") && loaded.followup.length)
         ) {
           const [scope, state] = target.split("-");
@@ -2811,7 +2936,7 @@
           if (
             link?.hash &&
             link.hash === location.hash &&
-            /^#(deep-|check-|tag-|record\/|priority-|followup-|empty-repositories|no-implementation|repositories|implementations?|implementation\/)/.test(
+            /^#(deep-|check-|tag-|record\/|priority-|latest-|verification|runtime|uncapped|followup-|empty-repositories|no-implementation|repositories|implementations?|implementation\/)/.test(
               link.hash,
             )
           )
@@ -2898,6 +3023,7 @@
         try {
           loaded = await load();
           loaded.priority = loaded.data.records.filter((r) => r.priority);
+          loaded.latest = loaded.data.records.filter((r) => r.latest);
           loaded.followup = loaded.data.records.filter((r) => r.followup);
           loaded.noImplementation = loaded.data.records.filter(
             (r) => r.state === "removed" && r.reason === "no-implementation",
