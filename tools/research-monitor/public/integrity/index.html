@@ -970,6 +970,266 @@
           break-inside: avoid;
         }
       }
+
+      .edition-audits {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 0;
+        margin: 26px 0 30px;
+        border-block: 1px solid #b3c8b9;
+        background: #eff4eb;
+        color: var(--ink);
+      }
+      .edition-audits > section {
+        min-width: 0;
+        margin: 0;
+        padding: 20px 24px;
+      }
+      .edition-audits > section + section {
+        border-left: 1px solid #c5d2c6;
+      }
+      .edition-audits section:only-of-type {
+        grid-column: 1/-1;
+      }
+      .edition-audits .heading {
+        margin-bottom: 6px;
+      }
+      .edition-audits .stamp {
+        font-size: 12px;
+        letter-spacing: 0;
+      }
+      .edition-audits .tip {
+        margin: 6px 0 0;
+      }
+      .case-counts {
+        display: flex;
+        margin: 14px 0 12px;
+        gap: 8px 22px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      .case-counts strong,
+      .repo-counts dd {
+        display: block;
+        font: 27px/1.2 var(--serif);
+      }
+      .case-counts a {
+        color: var(--pine);
+      }
+      .case-counts a.review {
+        color: #834f19;
+      }
+      .case-counts a.removed {
+        color: var(--rust);
+      }
+      .case-counts span {
+        margin-left: 4px;
+      }
+      .priority-searchbox {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+        font-size: 14px;
+      }
+      .priority-searchbox input {
+        flex: 1 1 auto;
+        width: 1px;
+      }
+      .priority-searchbox button,
+      .audit-button {
+        background: var(--pine);
+        border-radius: 3px;
+        padding: 7px 14px;
+        color: white;
+        line-height: 1.35;
+        font-size: 14px;
+      }
+      .repo-counts {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 14px 0;
+        gap: 9px;
+      }
+      .repo-counts div {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+      }
+      .repo-counts dt {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .repo-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+        margin-top: 12px;
+        font-size: 14px;
+      }
+      #repo-browser {
+        grid-column: 1/-1;
+        padding: 0 24px 5px;
+        background: var(--panel);
+        border-top: 1px solid #c5d2c6;
+      }
+      #repo-browser:focus {
+        outline: 0;
+      }
+      #repo-browser .filter {
+        margin-bottom: 12px;
+      }
+      #repo-browser .warning {
+        margin: 14px 0;
+      }
+      #repo-browser .warning button {
+        margin-left: 12px;
+      }
+      #repo-browser .pager {
+        margin: 8px 0;
+      }
+      #repo-status {
+        margin: 12px 0;
+      }
+      .repo-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .repo-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.42fr);
+        gap: 12px 24px;
+        padding: 13px 0;
+        border-top: 1px solid var(--rule);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .repo-row > div {
+        min-width: 0;
+      }
+      .repo-row .status {
+        line-height: 1.5;
+      }
+      .repo-slug {
+        font-weight: 600;
+      }
+      .repo-row .note {
+        font-size: 12px;
+      }
+      .repo-hashes a {
+        font: 12px var(--mono);
+      }
+      .repo-hashes a + a {
+        margin-left: 12px;
+      }
+      .review-notes.priority-notes {
+        padding-bottom: 20px;
+      }
+      .priority-notes dd:last-of-type {
+        font-weight: 500;
+      }
+      .audit-badge {
+        display: inline-block;
+        background: var(--pale);
+        color: var(--pine);
+        font-weight: 500;
+        padding: 1px 6px;
+        border-radius: 2px;
+      }
+      .summary .audit-badge {
+        font-size: 12px;
+      }
+      @media (max-width: 1030px) {
+        .edition-audits > section {
+          padding: 17px 18px;
+        }
+        .case-counts {
+          gap: 8px 13px;
+        }
+        .repo-counts dt {
+          font-size: 12px;
+        }
+        .repo-counts dd,
+        .case-counts strong {
+          font-size: 24px;
+        }
+        .repo-row {
+          column-gap: 14px;
+        }
+        header {
+          padding: 14px 0;
+          gap: 10px;
+        }
+        nav {
+          gap: 18px;
+        }
+      }
+      @media (max-width: 850px) {
+        .edition-audits {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .edition-audits > section + section {
+          border-left: 0;
+          border-top: 1px solid #c5d2c6;
+        }
+        #repo-browser {
+          padding: 0 16px;
+        }
+        .repo-row {
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+          gap: 8px 14px;
+        }
+        .repo-row > div:last-child {
+          order: -1;
+          text-align: right;
+        }
+        .repo-row > div:first-child {
+          order: -2;
+        }
+        .case-counts {
+          gap: 8px 20px;
+        }
+      }
+      @media (max-width: 480px) {
+        .edition-audits > section {
+          padding: 15px 12px;
+        }
+        .repo-counts {
+          grid-template-columns: 1fr 1fr;
+        }
+        .repo-row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .repo-row > div:last-child {
+          text-align: left;
+          display: flex;
+          gap: 12px;
+          align-items: baseline;
+        }
+        .case-counts {
+          gap: 8px 12px;
+        }
+        .priority-searchbox {
+          gap: 6px;
+        }
+        .priority-searchbox button {
+          padding: 7px 11px;
+        }
+        #repo-browser {
+          padding: 0 12px;
+        }
+        #repo-browser .filter select {
+          max-width: 100%;
+          flex: 1 0 100%;
+        }
+      }
+      @media print {
+        .priority-searchbox,
+        .repo-controls {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -993,6 +1253,7 @@
     <main id="report" aria-busy="true"><p class="empty">Verifying report…</p></main>
     <footer id="foot"></footer>
     <script id="snapshot" type="application/octet-stream"></script>
+    <script id="repository-snapshot" type="application/octet-stream"></script>
     <script>
       "use strict";
 
@@ -1058,6 +1319,9 @@
         "randomized-design": ["随机化设计", "Randomized design"],
         "synthetic-or-simulated": ["合成或模拟", "Synthetic or simulated"],
         "random-labels-mentioned": ["随机标签", "Random labels"],
+        priority: ["优先复核", "Priority review"],
+        "empty-repository": ["确认空仓库", "Confirmed empty repository"],
+        "empty-repositories": ["已移除空仓库", "Empty repositories"],
         extra: ["扩展筛查", "Additional checks"],
         methods: ["方法记录", "Method mentions"],
       };
@@ -1066,7 +1330,7 @@
       const states = ["removed", "review", "context"];
       const outcomes = ["retained", "review", "removed", "changed"];
       const narrative = ["fullText", "figures", "citations", "code", "reproduction"];
-      const decision = (r) => (r.deep?.outcome === "retained" ? "retained" : r.state);
+      const decision = (r) => ((r.priority || r.deep)?.outcome === "retained" ? "retained" : r.state);
       const hasReviews = (d) => d.records.some((r) => r.deep);
       const sectionNumber = (d, index) => "0" + (hasReviews(d) ? index + 1 : index);
       const coverage = ["checked", "missing", "failed", "pending"];
@@ -1088,12 +1352,12 @@
 
       // The web site's ../data/ tree is a frozen archive. Only the independent data
       // publication and the hash-pinned mirror beside this page may supply a report.
-      async function get(url, limit) {
+      async function get(url, limit, timeout = 30000) {
         const response = await fetch(url, {
           cache: "no-store",
           credentials: "omit",
           redirect: "error",
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(timeout),
         });
         if (!response.ok || Number(response.headers.get("content-length")) > limit)
           throw Error("Unavailable file");
@@ -1122,19 +1386,28 @@
         if (typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)) throw Error("No published report");
       }
       async function verify(bytes, hash, paperCount, source) {
-        expectHash(hash);
-        const digest = await crypto.subtle.digest("SHA-256", bytes);
-        const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-        if (hex !== hash) throw Error("Checksum mismatch");
-        const data = parse(bytes);
+        const data = await checkedJSON(bytes, hash);
         const count = (value) => Number.isSafeInteger(value) && value >= 0;
         function validReview(r) {
+          const p = r.priority;
+          const applies = (a) =>
+            (a.outcome === "retained" ? "context" : a.outcome === "changed" ? "review" : a.outcome) ===
+            r.state;
+          if (
+            p != null &&
+            (!outcomes.includes(p.outcome) ||
+              !applies(p) ||
+              !/^\d{4}-\d{2}-\d{2}$/.test(p.reviewed) ||
+              !["summary", "evidence", "reproduction", "result"].every((key) => typeof p[key] === "string") ||
+              !Array.isArray(p.links) ||
+              !p.links.every((l) => typeof l?.label === "string" && typeof l?.url === "string"))
+          )
+            return false;
           const a = r.deep;
           if (a == null) return true;
           return (
             outcomes.includes(a.outcome) &&
-            (a.outcome === "retained" ? "context" : a.outcome === "changed" ? "review" : a.outcome) ===
-              r.state &&
+            (p != null || applies(a)) &&
             /^\d{4}-\d{2}-\d{2}$/.test(a.reviewed) &&
             ["summary", ...narrative].every((key) => typeof a[key] === "string") &&
             ["calculations", "assets", "referenceCount", "resolved"].every((key) => count(a[key])) &&
@@ -1172,7 +1445,7 @@
               !Array.isArray(r.evidence) ||
               r.evidence.some((f) => !f || typeof f.family !== "string") ||
               (r.state === "removed" &&
-                !["retracted", "withdrawn-duplicate", "high-risk"].includes(r.reason)),
+                !["retracted", "withdrawn-duplicate", "high-risk", "empty-repository"].includes(r.reason)),
           )
         )
           throw Error("Invalid report");
@@ -1194,18 +1467,18 @@
         const file = new URL(path, root);
         file.searchParams.set("v", meta.integrityReportSha256);
         const result = await verify(
-          await get(file, 16 * 1024 ** 2),
+          await get(file, maxReportBytes),
           meta.integrityReportSha256,
           meta.paperCount,
           source,
         );
         if (meta.collectedAt && result.data.collectedAt !== meta.collectedAt) throw Error("Stale report");
-        return result;
+        return { ...result, root };
       }
       async function load() {
         const snap = el("snapshot");
         if (snap.textContent.trim()) {
-          const bytes = Uint8Array.from(atob(snap.textContent.trim()), (c) => c.charCodeAt(0)).buffer;
+          const bytes = decodeSnapshot(snap.textContent);
           return verify(bytes, snap.dataset.sha256, Number(snap.dataset.papers), "offline");
         }
         const webRoot = new URL("../", location.href);
@@ -1241,23 +1514,123 @@
       }
       // A downloaded HTML file has no external dependencies. Embed the original
       // response bytes so it can run exactly the same checksum validation over file://.
-      function saveOffline() {
-        const doc = document.documentElement.cloneNode(true);
-        for (const id of ["report", "nav", "foot"]) doc.querySelector("#" + id).replaceChildren();
-        const snapshot = doc.querySelector("#snapshot");
-        const bytes = new Uint8Array(loaded.bytes);
+
+      const maxReportBytes = 32 * 1024 ** 2;
+      function decodeSnapshot(text) {
+        const encoded = text.trim();
+        if (encoded.length > 4 * Math.ceil(maxReportBytes / 3)) throw Error("Embedded report too large");
+        if (Uint8Array.fromBase64) return Uint8Array.fromBase64(encoded).buffer;
+        const raw = atob(encoded);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        return bytes.buffer;
+      }
+      function encodeSnapshot(raw) {
+        const bytes = new Uint8Array(raw);
+        if (bytes.toBase64) return bytes.toBase64();
         const parts = [];
         for (let i = 0; i < bytes.length; i += 24576)
           parts.push(btoa(String.fromCharCode(...bytes.subarray(i, i + 24576))));
-        snapshot.textContent = parts.join("");
-        snapshot.dataset.sha256 = loaded.hash;
-        snapshot.dataset.papers = loaded.data.counts.paper.retained;
-        doc.querySelector("#home").href = "https://yazhouzhu19.github.io/research-monitor/";
-        save(
-          new Blob(["<!doctype html>\n", doc.outerHTML], { type: "text/html;charset=utf-8" }),
-          "Imaging-Folio-integrity-" + loaded.data.checked + ".html",
-        );
+        return parts.join("");
       }
+      async function checkedJSON(bytes, hash) {
+        expectHash(hash);
+        if (bytes.byteLength > maxReportBytes) throw Error("Report exceeds size limit");
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex !== hash) throw Error("Checksum mismatch");
+        return parse(bytes);
+      }
+      const isSlug = (s) => typeof s === "string" && /^[A-Za-z0-9-]+\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/.test(s);
+      const repositoryStates = ["source", "indeterminate", "docs", "unavailable", "nonempty", "no-commits"];
+      const repoDecisions = ["review", "retained", "removed"];
+      async function verifyRepositories(bytes, meta) {
+        if (bytes.byteLength !== meta.bytes) throw Error("Repository file size mismatch");
+        const rows = await checkedJSON(bytes, meta.sha256);
+        if (!Array.isArray(rows) || rows.length !== meta.total) throw Error("Repository count mismatch");
+        const ids = new Set();
+        const oid = (x) => x == null || (typeof x === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(x));
+        const size = (x) => x == null || (Number.isSafeInteger(x) && x >= -1);
+        for (const row of rows) {
+          if (!Array.isArray(row) || row.length !== 9) throw Error("Invalid repository entry");
+          const [slug, time, status, commit, tree, files, source, canonical, decision] = row;
+          if (
+            !isSlug(slug) ||
+            typeof time !== "string" ||
+            !Number.isFinite(Date.parse(time)) ||
+            !repositoryStates.includes(status) ||
+            !oid(commit) ||
+            !oid(tree) ||
+            !size(files) ||
+            !size(source) ||
+            (canonical != null && !isSlug(canonical)) ||
+            !repoDecisions.includes(decision)
+          )
+            throw Error("Invalid repository observation");
+          const key = slug.toLowerCase();
+          if (ids.has(key)) throw Error("Duplicate repository observation");
+          ids.add(key);
+        }
+        return { bytes, rows };
+      }
+      // Keep the large, independently verified repository index off the initial page load.
+      async function readRepositories() {
+        const meta = loaded.data.repositoryAudit;
+        expectHash(meta.sha256);
+        if (!Number.isSafeInteger(meta.bytes) || meta.bytes <= 0 || meta.bytes > maxReportBytes)
+          throw Error("Invalid repository size");
+        if (loaded.source === "offline")
+          return verifyRepositories(decodeSnapshot(el("repository-snapshot").textContent), meta);
+        const mirror = new URL("repositories.json", location.href);
+        const addresses =
+          loaded.source === "live" ? [new URL("data/repository-audit.json", loaded.root), mirror] : [mirror];
+        for (const file of addresses) {
+          try {
+            file.searchParams.set("v", meta.sha256);
+            const bytes = await get(file, meta.bytes, 60000);
+            return await verifyRepositories(bytes, meta);
+          } catch {
+            // Try the local mirror only with the digest from this exact edition.
+          }
+        }
+        throw Error("No matching repository audit");
+      }
+      function repositories() {
+        if (!loaded.repoPromise)
+          loaded.repoPromise = readRepositories().catch((error) => {
+            loaded.repoPromise = null;
+            throw error;
+          });
+        return loaded.repoPromise;
+      }
+      async function saveOffline() {
+        const button = el("offline");
+        button.disabled = true;
+        el("save-error").hidden = true;
+        try {
+          const include = loaded.data.repositoryAudit;
+          if (include) button.textContent = t("正在核验项目…", "Verifying repositories…");
+          const index = include ? await repositories() : null;
+          const doc = document.documentElement.cloneNode(true);
+          for (const id of ["report", "nav", "foot"]) doc.querySelector("#" + id).replaceChildren();
+          const snapshot = doc.querySelector("#snapshot");
+          snapshot.textContent = encodeSnapshot(loaded.bytes);
+          snapshot.dataset.sha256 = loaded.hash;
+          snapshot.dataset.papers = loaded.data.counts.paper.retained;
+          if (index) doc.querySelector("#repository-snapshot").textContent = encodeSnapshot(index.bytes);
+          doc.querySelector("#home").href = "https://yazhouzhu19.github.io/research-monitor/";
+          save(
+            new Blob(["<!doctype html>\n", doc.outerHTML], { type: "text/html;charset=utf-8" }),
+            "Imaging-Folio-integrity-" + loaded.data.checked + ".html",
+          );
+        } catch {
+          el("save-error").hidden = false;
+        } finally {
+          button.disabled = false;
+          button.textContent = t("保存离线报告", "Save offline report");
+        }
+      }
+
       let loaded;
       const emptyFilters = { state: "all", scope: "", kind: "", family: "", query: "", exact: "", page: 0 };
       const filter = { ...emptyFilters };
@@ -1278,6 +1651,7 @@
         <dd>${t("原文撤稿", "Retractions")} ${removed("retracted")}</dd>
         <dd>${t("重复撤回", "Duplicates")} ${removed("withdrawn-duplicate")}</dd>
         <dd>${t("高风险", "High risk")} ${removed("high-risk")}</dd>
+        ${loaded.emptyCount ? `<dd><a href="#empty-repositories">${label("empty-repositories")} ${n(loaded.emptyCount)} ↓</a></dd>` : ""}
       </div>
       ${
         replication
@@ -1290,6 +1664,282 @@
     </dl>
     <p class="tip">${t(`保留与移除合计 ${n(total("before"))} 条，待复核记录仍在库中。深入核查受可用材料限制。`, `The archive covers ${n(total("before"))} records including removals. Records under review remain in the library.`)}</p>`;
       }
+
+      function priorityPanel(records) {
+        if (!records.length) return "";
+        const latest = records
+          .map((r) => r.priority.reviewed)
+          .sort()
+          .at(-1);
+        const papers = records.filter((r) => r.kind === "paper").length;
+        const titles = {
+          all: t("全部记录", "All cases"),
+          review: label("review"),
+          retained: label("retained"),
+          removed: label("removed"),
+        };
+        const counts = Object.keys(titles)
+          .map((k) => {
+            const count = k === "all" ? records.length : records.filter((r) => decision(r) === k).length;
+            if (k === "retained" && !count) return "";
+            return `<a class="${k}" href="#priority-${k}"><strong>${n(count)}</strong>${titles[k]}<span aria-hidden="true">↓</span></a>`;
+          })
+          .join("");
+        return `<section id="priority" aria-labelledby="priority-title">
+        <div class="heading"><h2 id="priority-title">${t("优先复核", "Priority reviews")}</h2><span class="stamp">${esc(latest)}</span></div>
+        <p class="tip">${t(`${n(papers)} 篇论文与 ${n(records.length - papers)} 个项目。可逐条查看复核依据、结果复算和处理决定。`, `${n(papers)} papers and ${n(records.length - papers)} projects. Each case includes the evidence, result checks and decision.`)}</p>
+        <div class="case-counts">${counts}</div>
+        <form id="priority-searchbox" class="priority-searchbox" role="search" aria-label="${label("priority")}">
+          <input id="priority-search" type="search" aria-label="${t("搜索优先复核记录", "Search priority reviews")}" placeholder="${t("论文、项目或证据", "Title, project or evidence")}">
+          <button type="submit">${t("搜索", "Search")}</button>
+        </form></section>`;
+      }
+      function priorityNotes(r) {
+        const a = r.priority;
+        if (!a) return "";
+        const links = a.links.map((l) => safeLink(l.url, l.label)).join("");
+        const keys = [
+          ["evidence", t("核查依据", "Evidence")],
+          ["reproduction", label("reproduction")],
+          ["result", t("处理依据", "Decision")],
+        ];
+        return `<div class="review-notes priority-notes">
+          <div class="eyebrow">${label("priority")} · ${esc(a.reviewed)} · ${label(a.outcome)}</div>
+          ${a.outcome === "changed" ? `<p class="warning">${t("证据已更改，以下复核结论仅适用于早前版本。", "Evidence changed after this review. These findings apply to the earlier version.")}</p><p>${esc(a.summary)}</p>` : ""}
+          <dl>${keys.map(([key, title]) => `<dt>${title}</dt><dd>${esc(a[key])}</dd>`).join("")}</dl>
+          ${links ? `<div class="links">${links}</div>` : ""}
+        </div>`;
+      }
+      function repoTime(value) {
+        const ts = Date.parse(value);
+        return Number.isFinite(ts) ? new Date(ts).toISOString().slice(0, 19).replace("T", " ") + " UTC" : "—";
+      }
+      const repoState = { open: false, query: "", status: "", decision: "", page: 0 };
+      const auditStatus = {
+        source: ["发现源码文件", "Source filenames found"],
+        docs: ["说明或媒体文件", "Documentation or media"],
+        indeterminate: ["实现待确认", "Implementation unclear"],
+        unavailable: ["无法访问", "Unavailable"],
+        nonempty: ["有提交记录", "Nonempty history"],
+        "no-commits": ["无提交", "No commits"],
+      };
+      function repositoryPanel(a, emptyCount) {
+        if (!a) return "";
+        const unique = Number.isSafeInteger(a.uniqueEmpty)
+          ? t(
+              `合计 ${n(a.empty)} 条空仓库记录，对应 ${n(a.uniqueEmpty)} 个独立仓库。`,
+              `Across batches, ${n(a.empty)} empty entries correspond to ${n(a.uniqueEmpty)} distinct repositories.`,
+            )
+          : "";
+        const stat = (key, text) => `<div><dt>${text}</dt><dd>${n(a[key])}</dd></div>`;
+        return `<section id="repositories" aria-labelledby="repo-title">
+          <div class="heading"><h2 id="repo-title">${t("项目仓库核查", "Repository checks")}</h2>
+          <span class="stamp">${t("已获取响应", "Responses")} · ${n(a.checked)} / ${n(a.total)}</span></div>
+          <p class="tip">${t(`本批次共 ${n(a.total)} 个仓库，移除 ${n(a.removed)} 个，地址变更 ${n(a.changed)} 个。`, `Current batch · ${n(a.total)} repositories · ${n(a.removed)} removed · ${n(a.changed)} redirected.`)} ${unique}</p>
+          <dl class="repo-counts">
+            ${stat("tree", t("已核实目录哈希", "Tree hashes"))}
+            ${stat("listed", t("已读取根目录", "Root listings"))}
+            ${stat("unavailable", t("无法访问", "Unavailable"))}
+            ${stat("empty", t("全部批次空仓库记录", "Empty entries overall"))}
+          </dl>
+          <div class="repo-controls">
+            <button id="repo-browse" class="audit-button" aria-controls="repo-browser" aria-expanded="${repoState.open}">${t("查询项目", "Browse repositories")} ↓</button>
+            ${emptyCount ? `<a href="#empty-repositories">${t("查看已移除的空仓库记录", "Empty entries removed")} · ${n(emptyCount)} ↓</a>` : ""}
+          </div>
+        </section>`;
+      }
+      function auditPanels(d) {
+        const priority = priorityPanel(loaded.priority);
+        const repo = repositoryPanel(d.repositoryAudit, loaded.emptyCount);
+        if (!priority && !repo) return "";
+        return `<div class="edition-audits">${priority}${repo}${repo ? '<div id="repo-browser" hidden tabindex="-1"></div>' : ""}</div>`;
+      }
+      function repositoryRow(row) {
+        const [slug, time, status, head, tree, files, sources, canonical, decision] = row;
+        const origin = "https://github.com/" + slug;
+        const actual = "https://github.com/" + (canonical || slug);
+        const explanations = {
+          source: t("仅核查文件名，未验证可执行性。", "Filenames checked. Execution unverified."),
+          indeterminate: t(
+            "已查看的内容不足以认定有可用实现。",
+            "Available evidence is insufficient to verify an implementation.",
+          ),
+          docs: t("根目录只发现说明或媒体文件。", "Only documentation or media identified at the root."),
+          unavailable: t(
+            "无法核实公开内容。可能已改名、设为私有、受限或删除。",
+            "Public access could not be verified. The repository may be private, renamed, restricted or deleted.",
+          ),
+          nonempty: t("确认有提交，未核实可用实现。", "History confirmed. Implementation unverified."),
+          "no-commits": t("GitHub 显示无提交历史。", "GitHub reported an empty history."),
+        };
+        const count = (v) => (Number.isSafeInteger(v) && v >= 0 ? n(v) : "—");
+        const hasFiles =
+          files != null && files >= 0 && !["unavailable", "no-commits", "nonempty"].includes(status);
+        const fileNote = hasFiles
+          ? t(
+              `根目录条目 ${count(files)} · 源码文件名 ${count(sources)}`,
+              `Root entries ${count(files)} · Source filenames ${count(sources)}`,
+            )
+          : t("未获取根目录文件列表", "No root listing available");
+        const linkTo = loaded.repoRecords.get(slug.toLowerCase());
+        return `<li class="repo-row">
+          <div><div class="repo-slug">${safeLink(origin, slug)}</div>
+            ${canonical && canonical !== slug ? `<div class="note">→ ${safeLink(actual, canonical)}</div>` : ""}
+            <time class="note" datetime="${esc(time)}">${repoTime(time)}</time>
+          </div>
+          <div>${t(...auditStatus[status])}<span class="note">${explanations[status]}</span></div>
+          <div><span>${fileNote}</span>
+            <div class="repo-hashes">
+              ${head ? safeLink(actual + "/commit/" + head, head.slice(0, 10)) : `<span class="note">${t("无已核实提交", "No verified commit")}</span>`}
+              ${tree ? safeLink("https://api.github.com/repos/" + (canonical || slug) + "/git/trees/" + tree, t("目录", "Tree")) : ""}
+            </div>
+          </div>
+          <div><span class="status ${decision}">${label(decision)}</span>
+            ${linkTo ? `<a class="note" href="#record/${esc(encodeURIComponent(linkTo))}">${t("查看证据", "Evidence")} ↓</a>` : ""}
+          </div>
+        </li>`;
+      }
+      function showRepositories(host, rows) {
+        const a = loaded.data.repositoryAudit;
+        const select = (choices, option) =>
+          choices.map((k) => `<option value="${k}">${option(k)}</option>`).join("");
+        host.innerHTML = `<div class="filter">
+          <input type="search" id="repo-search" aria-label="${t("查找仓库", "Search repositories")}" placeholder="${t("账号、项目、提交或目录哈希", "Owner, repository, commit or tree hash")}">
+          <select id="repo-state" aria-label="${t("仓库状态", "Repository status")}">
+            <option value="">${t("全部仓库状态", "All repository statuses")}</option>
+            ${select(repositoryStates, (k) => t(...auditStatus[k]))}
+          </select>
+          <select id="repo-decision" aria-label="${t("仓库处理结果", "Repository decision")}">
+            <option value="">${t("全部处理结果", "All decisions")}</option>
+            ${select(repoDecisions, label)}
+          </select>
+          <button id="repo-reset">${t("重置", "Reset")}</button>
+          <button id="repo-download">JSON ↓</button>
+        </div>
+        <p class="tip">${t("核查时段", "Checked")} · ${repoTime(a.from)} – ${repoTime(a.to)} · <span title="${esc(a.sha256)}">SHA-256 ${a.sha256.slice(0, 12)}…</span></p>
+        <p class="tip">${t("仅显示本次补查批次。无提交历史与无法访问分开处理，均不构成造假的认定。", "This list covers the current batch. An unavailable repository has unknown contents. Only confirmed empty histories qualify for removal on that basis. Neither finding establishes misconduct.")}</p>
+        <div class="pager">
+          <span class="muted" id="repo-range" role="status"></span>
+          <div class="flex"><button id="repo-prev">← ${t("上一页", "Previous")}</button>
+          <button id="repo-next">${t("下一页", "Next")} →</button></div>
+        </div>
+        <ul class="repo-list" id="repo-items"></ul>
+        <div class="pager"><button id="repo-close">↑ ${t("收起项目列表", "Close list")}</button>
+          <div class="flex"><button id="repo-prev-end">← ${t("上一页", "Previous")}</button><button id="repo-next-end">${t("下一页", "Next")} →</button></div>
+        </div>`;
+        const field = el("repo-search"),
+          status = el("repo-state"),
+          decision = el("repo-decision");
+        const sync = () => {
+          field.value = repoState.query;
+          status.value = repoState.status;
+          decision.value = repoState.decision;
+        };
+        sync();
+        let filtered;
+        const prev = [el("repo-prev"), el("repo-prev-end")],
+          next = [el("repo-next"), el("repo-next-end")];
+        const renderPage = () => {
+          const start = repoState.page * pageSize;
+          const page = filtered.slice(start, start + pageSize);
+          const stop = start + page.length;
+          el("repo-items").innerHTML = page.length
+            ? page.map(repositoryRow).join("")
+            : `<li class="empty">${t("没有匹配的项目。", "No repositories match these filters.")}</li>`;
+          el("repo-range").textContent = page.length
+            ? `${n(start + 1)}–${n(stop)} / ${n(filtered.length)}`
+            : t("0 个仓库", "0 repositories");
+          for (const b of prev) b.disabled = start === 0;
+          for (const b of next) b.disabled = stop >= filtered.length;
+        };
+        function search() {
+          const words = repoState.query
+            .toLowerCase()
+            .trim()
+            .replace(/https:\/\/github\.com\/|github:|\/$/g, "")
+            .split(/\s+/)
+            .filter(Boolean);
+          filtered = rows.filter(([slug, , state, commit, tree, , , canonical, outcome]) => {
+            if (repoState.status && repoState.status !== state) return false;
+            if (repoState.decision && repoState.decision !== outcome) return false;
+            if (!words.length) return true;
+            const fields =
+              slug.toLowerCase() +
+              " " +
+              (canonical || "").toLowerCase() +
+              " " +
+              (commit || "") +
+              " " +
+              (tree || "");
+            return words.every((word) => fields.includes(word));
+          });
+          renderPage();
+        }
+        let delayed;
+        const update = () => {
+          clearTimeout(delayed);
+          if (!host.contains(field)) return;
+          Object.assign(repoState, {
+            query: field.value,
+            status: status.value,
+            decision: decision.value,
+            page: 0,
+          });
+          search();
+        };
+        field.oninput = () => {
+          clearTimeout(delayed);
+          delayed = setTimeout(update, 120);
+        };
+        status.onchange = decision.onchange = update;
+        el("repo-reset").onclick = () => {
+          Object.assign(repoState, { query: "", status: "", decision: "", page: 0 });
+          sync();
+          update();
+        };
+        el("repo-close").onclick = () => {
+          el("repo-browse").click();
+          el("repo-browse").focus();
+        };
+        for (const b of [...prev, ...next])
+          b.onclick = () => {
+            repoState.page += prev.includes(b) ? -1 : 1;
+            renderPage();
+            if (b.id.endsWith("-end")) host.scrollIntoView();
+          };
+        el("repo-download").onclick = async () => {
+          const { bytes } = await repositories();
+          save(
+            new Blob([bytes], { type: "application/json" }),
+            "Imaging-Folio-repositories-" + loaded.data.checked + ".json",
+          );
+        };
+        search();
+      }
+      async function toggleRepositories(open, scroll = false) {
+        const host = el("repo-browser");
+        if (!host) return;
+        repoState.open = open;
+        const button = el("repo-browse");
+        button.setAttribute("aria-expanded", String(open));
+        button.textContent = open
+          ? t("收起项目列表 ↑", "Close list ↑")
+          : t("查询项目 ↓", "Browse repositories ↓");
+        host.hidden = !open;
+        if (!open) return;
+        if (scroll) el("repositories").scrollIntoView();
+        if (host.querySelector("#repo-items")) return;
+        host.innerHTML = `<p id="repo-status" role="status" class="muted">${t("正在核验仓库核查记录…", "Verifying repository evidence…")}</p>`;
+        try {
+          const { rows } = await repositories();
+          if (host.isConnected) showRepositories(host, rows);
+        } catch {
+          if (!host.isConnected) return;
+          host.innerHTML = `<div class="warning" id="repo-status" role="alert">${t("未能核实仓库记录。未显示未经核验的数据。", "The repository file could not be verified. No unverified records are shown.")} <button id="repo-retry">${t("重试", "Retry")}</button></div>`;
+          el("repo-retry").onclick = () => toggleRepositories(true);
+        }
+      }
+
       const signalGroups = [
         ["data-generation", "annotation"],
         ["image-manipulation", "image-reuse", "image-result"],
@@ -1310,6 +1960,7 @@
         if (!x) return "";
         const counts = new Map();
         for (const r of d.records) {
+          if (r.state !== "review") continue;
           for (const f of new Set(r.evidence.map((v) => v.family))) counts.set(f, (counts.get(f) || 0) + 1);
         }
         const titles = [
@@ -1320,7 +1971,8 @@
         const units = (id) => n(d.checks.filter((c) => c.id === id).reduce((s, c) => s + (c.units || 0), 0));
         const projectCount = d.checks.find((c) => c.id === "code-repo")?.checked;
         const emptyLinks = d.records.filter(
-          (r) => r.kind === "paper" && r.evidence.some((f) => f.family === "code-empty"),
+          (r) =>
+            r.kind === "paper" && r.state === "review" && r.evidence.some((f) => f.family === "code-empty"),
         ).length;
         const captions = [
           t(
@@ -1446,6 +2098,24 @@
         const policy =
           "https://github.com/yazhouzhu19/imaging-folio-data/blob/main/tools/research-monitor/docs/deep-review.md";
         const entries = [
+          ...(d.repositoryAudit || loaded.emptyCount
+            ? [
+                [
+                  t("为什么移除空仓库？", "Why remove empty repositories?"),
+                  t(
+                    "已确认无提交的仓库会从活跃项目库中移除。仅含文档、暂时无法访问或代码未披露的项目单独列出。仅凭空仓库不能认定其关联论文造假。重复项目的判断依据包括相同的实验文件、提交时间及结果差异。",
+                    "Confirmed empty repositories are removed from the active project catalog. Documentation, inaccessible projects and unverified disclosures are tracked separately. An empty link alone cannot establish misconduct in a paper. Duplicate project reviews consider shared artifacts, commit history and differences in reported results.",
+                  ),
+                ],
+                [
+                  t("仓库证据的局限", "What do repository checks establish?"),
+                  t(
+                    "项目记录列出核查时间、可用的提交、目录哈希及根目录条目数。源码文件名不能证实程序可用。目录列表不涵盖所有子目录，核查期间未执行仓库代码。",
+                    "Repository records show observation times, available commits, tree hashes and root entry counts. Root listings can miss nested code. A source filename cannot verify a working implementation. Repository code was not run during these checks.",
+                  ),
+                ],
+              ]
+            : []),
           ...(d.expanded
             ? [
                 [
@@ -1522,7 +2192,7 @@
     <div class="tabs" id="tabs" role="group" aria-label="${t("处理状态", "Decision")}"></div>
     <div class="filter">
       <input type="search" id="search" aria-label="${t("搜索处理记录", "Search decisions")}" placeholder="${t("搜索论文标题、项目名、DOI、PMID 或证据", "Search title, project, DOI, PMID or evidence")}">
-      ${hasReviews(d) ? `<select id="scope" aria-label="${t("复核范围", "Review scope")}"><option value="">${t("所有提示记录", "All flagged records")}</option>${options([...(d.expanded ? ["extra", ...contextTags] : []), "deep", "limited", "recalculated", ...(d.records.some((r) => r.deep?.outcome === "changed") ? ["changed"] : [])])}</select>` : ""}
+      ${hasReviews(d) || loaded.priority.length || loaded.emptyCount || d.expanded ? `<select id="scope" aria-label="${t("复核范围", "Review scope")}"><option value="">${t("所有提示记录", "All flagged records")}</option>${options([...(loaded.priority.length ? ["priority"] : []), ...(loaded.emptyCount ? ["empty-repositories"] : []), ...(d.expanded ? ["extra", ...contextTags] : []), ...(hasReviews(d) ? ["deep", "limited", "recalculated"] : []), ...(d.records.some((r) => r.deep?.outcome === "changed") ? ["changed"] : [])])}</select>` : ""}
       <select id="kind" aria-label="${t("记录类型", "Record type")}"><option value="">${t("论文及项目", "Both types")}</option>${options(kinds)}</select>
       <select id="family" aria-label="${t("证据类型", "Evidence type")}"><option value="">${t("全部证据", "All evidence")}</option>${options(families)}</select>
       <button id="clear">${t("重置", "Reset")}</button>
@@ -1554,7 +2224,8 @@
           `${t("复算次数", "Calculations")} ${n(a.calculations)}`,
         ].filter(Boolean);
         return `<div class="review-notes">
-          <div class="eyebrow">${label("deep")} · ${esc(a.reviewed)}</div>
+          <div class="eyebrow">${r.priority ? t("此前深度复核", "Earlier deep review") : label("deep")} · ${esc(a.reviewed)}</div>
+          ${r.priority && a.outcome !== "changed" ? `<p>${esc(a.summary)}</p>` : ""}
           ${a.outcome === "changed" ? `<p class="warning">${t("资料已更改。以下依据仅适用于复核时的版本。", "The evidence has changed. These notes concern the earlier version only.")}</p><p>${esc(a.summary)}</p>` : ""}
           <div class="meta">${notes.map((note) => `<span>${note}</span>`).join("")}</div>
           <dl>${narrative.map((key) => `<dt>${label(key)}</dt><dd>${esc(a[key])}</dd>`).join("")}
@@ -1565,8 +2236,14 @@
       }
       function item(r) {
         const title = r.title || r.doi || r.id;
+        const latest = r.priority || r.deep;
+        const isEmpty = r.reason === "empty-repository";
+        const slug = r.id.startsWith("github:") ? r.id.slice(7) : "";
         const sources = [
-          safeLink(r.url, t("原始页面", "Original page")),
+          safeLink(
+            r.url || (isEmpty && isSlug(slug) ? "https://github.com/" + slug : ""),
+            isEmpty ? t("查看仓库", "View repository") : t("原始页面", "Original page"),
+          ),
           r.doi
             ? safeLink(
                 "https://doi.org/" + encodeURI(r.doi).replace(/#/g, "%23").replace(/\?/g, "%3F"),
@@ -1579,25 +2256,34 @@
         ].join("");
         const meta = [
           r.kind === "paper" ? t("论文", "Paper") : t("项目", "Project"),
-          r.reason && r.reason !== r.state ? label(r.reason) : "",
+          isEmpty
+            ? `<span class="audit-badge">${label(r.reason)}</span>`
+            : r.reason && r.reason !== r.state
+              ? label(r.reason)
+              : "",
           r.doi && r.doi !== title ? esc(r.doi) : "",
           r.pmid ? "PMID " + esc(r.pmid) : "",
           r.score > 0
             ? (r.deep && r.state !== "removed" ? t("筛查分 ", "Screening score ") : t("规则分 ", "Score ")) +
               n(r.score)
             : "",
-          r.deep ? label("deep") + " · " + esc(r.deep.reviewed) : esc(r.date),
+          r.priority
+            ? `<span class="audit-badge">${label("priority")} · ${esc(r.priority.reviewed)}</span>`
+            : r.deep
+              ? label("deep") + " · " + esc(r.deep.reviewed)
+              : esc(r.date),
         ];
         return `<details><summary class="summary">
-    <span class="status ${decision(r)}">${label(r.deep?.outcome || r.state)}</span><span><span class="item-title">${esc(title)}</span>
+    <span class="status ${decision(r)}">${label(latest?.outcome || r.state)}</span><span><span class="item-title">${esc(title)}</span>
     <span class="meta">${meta
       .filter(Boolean)
       .map((v) => `<span>${v}</span>`)
       .join(
         "",
-      )}</span>${r.deep ? `<span class="review-summary">${esc(r.deep.outcome === "changed" ? t("旧版证据已有变化，需重新复核。", "Evidence has changed since the last review.") : r.deep.summary)}</span>` : ""}</span>
+      )}</span>${latest ? `<span class="review-summary">${esc(latest.outcome === "changed" ? t("旧版证据已有变化，需重新复核。", "Evidence has changed since the last review.") : latest.summary)}</span>` : ""}</span>
     </summary>
-    <div class="evidence">${reviewNotes(r)}
+    <div class="evidence">${priorityNotes(r)}${reviewNotes(r)}
+    ${isEmpty ? `<p class="tip">${t("因没有可用提交而移除。该处置不认定学术不端。", "Removed for an empty commit history. This catalog decision makes no finding of misconduct.")}</p>` : ""}
     ${loaded.data.expanded?.profiles?.[r.id]?.length ? `<div class="tip">${t("方法提及", "Method mentions")} · ${loaded.data.expanded.profiles[r.id].map(label).join(" · ")}</div>` : ""}
     ${r.evidence
       .map(
@@ -1622,8 +2308,12 @@
           if (filter.exact) return filter.exact === r.id;
           if (isTag) {
             if (!x?.profiles?.[r.id]?.includes(filter.scope)) return false;
+          } else if (filter.scope === "priority") {
+            if (!r.priority) return false;
+          } else if (filter.scope === "empty-repositories") {
+            if (r.reason !== "empty-repository") return false;
           } else if (filter.scope === "extra") {
-            if (!r.evidence.some((f) => signalKeys.includes(f.family))) return false;
+            if (r.state !== "review" || !r.evidence.some((f) => signalKeys.includes(f.family))) return false;
           } else if (filter.scope && !r.deep) return false;
           if (filter.scope === "limited" && (r.kind !== "paper" || r.deep.fullTextAvailable)) return false;
           if (filter.scope === "recalculated" && r.deep.calculations === 0) return false;
@@ -1642,6 +2332,18 @@
             label(r.reason),
             label(decision(r)),
             r.date,
+            ...(r.priority
+              ? [
+                  label("priority"),
+                  r.priority.summary,
+                  r.priority.reviewed,
+                  r.priority.evidence,
+                  r.priority.reproduction,
+                  r.priority.result,
+                  label(r.priority.outcome),
+                  ...r.priority.links.flatMap((l) => [l.label, l.url]),
+                ]
+              : []),
             ...(r.deep
               ? [
                   r.deep.summary,
@@ -1670,19 +2372,29 @@
               "此处显示方法提及，不能证实实际标注方式。",
               "Mentions supply context. They do not verify how labels were created.",
             )
-          : filter.scope === "extra"
-            ? t("显示扩展规则产生的待复核线索。", "Showing leads from the additional screening rules.")
-            : filter.scope
+          : filter.scope === "priority"
+            ? t(
+                "仅显示优先复核记录。展开可查看本次复核依据和结论。",
+                "Priority reviews only. Open a record for the latest evidence and decision.",
+              )
+            : filter.scope === "empty-repositories"
               ? t(
-                  "仅显示经过深度复核的记录。复核说明使用英文。",
-                  "Showing deep reviews only. Use Reset to see all flagged records.",
+                  "显示所有因提交历史为空而移除的仓库。",
+                  "Showing repositories removed because their commit histories were empty.",
                 )
-              : filter.exact
-                ? t(
-                    "正在查看单条记录。重置可查看全部记录。",
-                    "Viewing a linked decision. Use Reset to see all flagged records.",
-                  )
-                : "";
+              : filter.scope === "extra"
+                ? t("显示扩展规则产生的待复核线索。", "Showing leads from the additional screening rules.")
+                : filter.scope
+                  ? t(
+                      "仅显示经过深度复核的记录。复核说明使用英文。",
+                      "Showing deep reviews only. Use Reset to see all flagged records.",
+                    )
+                  : filter.exact
+                    ? t(
+                        "正在查看单条记录。重置可查看全部记录。",
+                        "Viewing a linked decision. Use Reset to see all flagged records.",
+                      )
+                    : "";
         el("scope-note").hidden = !el("scope-note").textContent;
         const start = filter.page * pageSize;
         const stop = Math.min(start + pageSize, list.length);
@@ -1705,7 +2417,16 @@
       }
       function followLink() {
         const target = location.hash.slice(1);
-        if (target.startsWith("check-") && loaded.data.expanded) {
+        if (target === "repositories" && loaded.data.repositoryAudit) {
+          toggleRepositories(true, true);
+          return;
+        } else if (target === "empty-repositories" && loaded.emptyCount) {
+          resetList({ scope: "empty-repositories", state: "removed", kind: "github" });
+        } else if (target.startsWith("priority-") && loaded.priority.length) {
+          const state = target.slice(9);
+          if (!["all", "removed", "review", "retained"].includes(state)) return;
+          resetList({ scope: "priority", state });
+        } else if (target.startsWith("check-") && loaded.data.expanded) {
           const paperOnly = target === "check-paper-code-empty";
           const id = paperOnly ? "code-empty" : target.slice(6);
           if (id !== "all" && !signalKeys.includes(id)) return;
@@ -1738,7 +2459,7 @@
           if (!id) return;
           resetList({ query: id, exact: id });
         } else {
-          if (["deep", "signals", "coverage", "records", "method"].includes(target))
+          if (["priority", "deep", "signals", "coverage", "records", "method"].includes(target))
             el(target)?.scrollIntoView();
           return;
         }
@@ -1756,7 +2477,7 @@
           "all",
           "removed",
           "review",
-          ...(hasReviews(loaded.data) ? ["retained"] : []),
+          ...(hasReviews(loaded.data) || loaded.priority.length ? ["retained"] : []),
           "context",
         ]
           .map((s) => `<button data-state="${s}">${label(s)}<small></small></button>`)
@@ -1773,9 +2494,13 @@
         el("clear").onclick = () => resetList();
         for (const link of document.querySelectorAll(".metric a[data-state]"))
           link.onclick = () => resetList({ state: link.dataset.state });
-        el("report").onclick = (event) => {
+        el("nav").onclick = el("report").onclick = (event) => {
           const link = event.target.closest("a");
-          if (link?.hash && link.hash === location.hash && /^#(deep-|check-|tag-|record\/)/.test(link.hash))
+          if (
+            link?.hash &&
+            link.hash === location.hash &&
+            /^#(deep-|check-|tag-|record\/|priority-|empty-repositories|repositories)/.test(link.hash)
+          )
             followLink();
         };
         for (const [id, delta] of [
@@ -1795,7 +2520,7 @@
         document.documentElement.lang = t("zh-CN", "en");
         document.title = t("核查报告", "Integrity report") + " · Imaging Folio";
         el("nav").innerHTML =
-          `${d.expanded ? `<a href="#signals">${t("问题线索", "Issues")}</a>` : ""}${hasReviews(d) ? `<a href="#deep">${label("deep")}</a>` : ""}
+          `${loaded.priority.length ? `<a href="#priority">${t("优先复核", "Priority")}</a>` : ""}${d.repositoryAudit ? `<a href="#repositories">${t("仓库", "Repositories")}</a>` : ""}${d.expanded ? `<a href="#signals">${t("问题线索", "Issues")}</a>` : ""}${hasReviews(d) ? `<a href="#deep">${label("deep")}</a>` : ""}
     <a href="#records">${t("处理记录", "Decisions")}</a>
     <a href="#coverage">${t("覆盖范围", "Coverage")}</a>
     <a href="#method">${t("核查方法", "Methods")}</a>
@@ -1824,7 +2549,8 @@
     <h1>${t("论文与项目核查报告", "Research integrity report")}</h1></div>
     <div class="tools">${source !== "offline" ? `<button id="offline">${t("保存离线报告", "Save offline report")}</button>` : ""}
       <button id="json">${t("下载 JSON", "Download JSON")} ↓</button>
-    </div></div>${status}${summary(d)}${extended(d)}${deepOverview(d)}${evidenceList(d)}${coverageRows(d)}${method(d)}`;
+    </div></div><p class="warning" role="alert" id="save-error" hidden>${t("离线报告未保存。请重试以核验并保存全部证据。", "Could not verify the complete offline report. Try again to download both the report and repository evidence.")}</p>
+    ${status}${summary(d)}${auditPanels(d)}${extended(d)}${deepOverview(d)}${evidenceList(d)}${coverageRows(d)}${method(d)}`;
         if (el("offline")) el("offline").onclick = saveOffline;
         el("json").onclick = () =>
           save(
@@ -1832,6 +2558,19 @@
             "integrity-report-" + d.checked + ".json",
           );
         bindList();
+        if (el("priority-searchbox")) {
+          el("priority-search").value = filter.scope === "priority" ? filter.query : "";
+          el("priority-searchbox").onsubmit = (event) => {
+            event.preventDefault();
+            resetList({ scope: "priority", query: el("priority-search").value });
+            el("records").scrollIntoView();
+            el("records").focus({ preventScroll: true });
+          };
+        }
+        if (el("repo-browse")) {
+          el("repo-browse").onclick = () => toggleRepositories(!repoState.open, !repoState.open);
+          if (repoState.open) toggleRepositories(true);
+        }
         el("report").setAttribute("aria-busy", "false");
         el("foot").innerHTML = `<a href="${esc(el("home").href)}">← Imaging Folio</a>
     <span class="stamp" title="${loaded.hash}">SHA-256 · ${loaded.hash.slice(0, 16)}…</span>
@@ -1842,6 +2581,15 @@
         el("report").innerHTML = `<p class="empty">${t("正在核验报告…", "Verifying report…")}</p>`;
         try {
           loaded = await load();
+          loaded.priority = loaded.data.records.filter((r) => r.priority);
+          loaded.emptyCount = loaded.data.records.filter(
+            (r) => r.state === "removed" && r.reason === "empty-repository",
+          ).length;
+          loaded.repoRecords = new Map(
+            loaded.data.records
+              .filter((r) => r.kind === "github" && r.id.startsWith("github:"))
+              .map((r) => [r.id.slice(7).toLowerCase(), r.id]),
+          );
           loaded.context = (loaded.data.expanded?.context || []).map(([id, title, url]) => ({
             id,
             title,

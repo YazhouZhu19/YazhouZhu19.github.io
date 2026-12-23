@@ -254,6 +254,20 @@ test("web release mirrors the exact integrity report and rejects drift", async (
     JSON.parse(await readFile(join(target, "deployment.json"), "utf8")).integrityReportSha256,
     sha(body),
   );
+  const evidence = JSON.stringify([
+    ["group/test", date, "unavailable", null, null, null, null, null, "review"],
+  ]);
+  const direct = JSON.stringify({
+    ...JSON.parse(body),
+    repositoryAudit: { total: 1, bytes: Buffer.byteLength(evidence), sha256: sha(evidence) },
+  });
+  await pin(direct);
+  await writeFile(file("integrity-report.json"), direct);
+  await writeFile(file("repository-audit.json"), evidence);
+  await build();
+  assert.equal(await readFile(join(target, "integrity/repositories.json"), "utf8"), evidence);
+  await writeFile(file("repository-audit.json"), "[]");
+  await assert.rejects(build, /Invalid data release file: data\/repository-audit/);
   const stale = body.replace('"retained":1', '"retained":2');
   await pin(stale);
   await writeFile(file("integrity-report.json"), stale);

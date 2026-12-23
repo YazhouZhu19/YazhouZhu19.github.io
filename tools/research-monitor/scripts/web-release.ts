@@ -80,7 +80,7 @@ export async function installWebRelease(output: string, source: Source) {
       : read("data/atlas-index.json", deployment.atlasSha256, atlasLimit),
     deployment.integrityReportSha256 === undefined
       ? undefined
-      : read("data/integrity-report.json", deployment.integrityReportSha256),
+      : read("data/integrity-report.json", deployment.integrityReportSha256, 32 * 1024 ** 2),
   ]);
   const edition = json(editionBytes);
   if (edition.integrityReportSha256 !== undefined)
@@ -168,6 +168,21 @@ export async function installWebRelease(output: string, source: Source) {
           coverage.reduce((sum, n) => sum + n, 0) === check.total,
         "Invalid integrity coverage",
       );
+    }
+    if (report.repositoryAudit) {
+      const directory = await read(
+        "data/repository-audit.json",
+        report.repositoryAudit.sha256,
+        32 * 1024 ** 2,
+      );
+      const rows = json(directory);
+      assert.ok(
+        directory.length === report.repositoryAudit.bytes &&
+          Array.isArray(rows) &&
+          rows.length === report.repositoryAudit.total,
+        "Invalid repository audit companion",
+      );
+      files.set("integrity/repositories.json", directory);
     }
     files.set("integrity/report.json", integrity);
   }
