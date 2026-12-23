@@ -485,6 +485,97 @@
         margin-top: 3px;
         font-weight: 400;
       }
+      .signal-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #signals {
+        margin-top: 26px;
+      }
+      .signal-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.2fr;
+        gap: 22px;
+        margin: 17px 0 13px;
+      }
+      .signal-group {
+        border-top: 1px solid var(--pine);
+        padding: 13px 0 0;
+        min-width: 0;
+      }
+      .signal-group h3 {
+        margin: 0 0 10px;
+        font: 22px/1.2 var(--serif);
+        color: var(--pine);
+      }
+      .signal-group a,
+      .signal-group .none {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 9px;
+        font-size: 14px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--rule);
+        color: var(--ink);
+      }
+      .signal-group a:hover {
+        color: var(--pine);
+        background: var(--pale);
+      }
+      .signal-group b {
+        font: 14px var(--mono);
+        color: var(--rust);
+      }
+      .signal-group .linked-empty {
+        color: var(--pine);
+        font-weight: 600;
+      }
+      .signal-group .none,
+      .signal-group .none b {
+        color: var(--sub);
+      }
+      .signal-group p {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--sub);
+        margin: 10px 0;
+      }
+      .method-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px 18px;
+        align-items: baseline;
+        padding: 11px 0;
+        font-size: 13px;
+      }
+      .method-tags strong {
+        font-weight: 600;
+      }
+      .signal-group a b:after {
+        content: " ↗";
+        font-size: 11px;
+      }
+      @media (max-width: 800px) {
+        .signal-grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+        .signal-group:last-child {
+          grid-column: 1/-1;
+        }
+      }
+      @media (max-width: 520px) {
+        .signal-grid {
+          grid-template-columns: 1fr;
+        }
+        .signal-group h3 {
+          font-size: 20px;
+        }
+      }
       .legend-note {
         font-size: 13px;
         color: var(--sub);
@@ -950,6 +1041,25 @@
         metric: ["指标范围", "Metric range"],
         split: ["数据划分", "Dataset split"],
         consistency: ["数值一致性", "Numerical consistency"],
+        "data-generation": ["数据与数值异常", "Data anomalies"],
+        annotation: ["标注矛盾", "Annotation conflicts"],
+        "image-manipulation": ["疑似局部复制", "Possible image edits"],
+        "image-reuse": ["图像重复待核实", "Unexplained image reuse"],
+        "image-result": ["图像结果不一致", "Result discrepancies"],
+        "code-missing": ["未找到代码链接或限制访问", "Missing code link or restricted access"],
+        "code-empty": ["仓库提交历史为空", "Empty Git history"],
+        "code-placeholder": ["待发布或仅文档", "Pending or documentation only"],
+        "code-unavailable": ["无法访问的仓库", "Inaccessible repositories"],
+        "code-undisclosed": ["披露证据不完整", "Incomplete disclosure evidence"],
+        "human-labeling-mentioned": ["人工标注", "Human annotation"],
+        "machine-labeling-mentioned": ["机器标注", "Machine labeling"],
+        "reader-agreement-mentioned": ["一致性与仲裁", "Reader agreement"],
+        "mixed-labeling-mentioned": ["混合标注", "Mixed labeling"],
+        "randomized-design": ["随机化设计", "Randomized design"],
+        "synthetic-or-simulated": ["合成或模拟", "Synthetic or simulated"],
+        "random-labels-mentioned": ["随机标签", "Random labels"],
+        extra: ["扩展筛查", "Additional checks"],
+        methods: ["方法记录", "Method mentions"],
       };
       const label = (key) => (Object.hasOwn(labels, key) ? t(...labels[key]) : esc(key));
       const kinds = ["paper", "github"];
@@ -1180,6 +1290,79 @@
     </dl>
     <p class="tip">${t(`保留与移除合计 ${n(total("before"))} 条，待复核记录仍在库中。深入核查受可用材料限制。`, `The archive covers ${n(total("before"))} records including removals. Records under review remain in the library.`)}</p>`;
       }
+      const signalGroups = [
+        ["data-generation", "annotation"],
+        ["image-manipulation", "image-reuse", "image-result"],
+        ["code-empty", "code-placeholder", "code-missing", "code-unavailable", "code-undisclosed"],
+      ];
+      const signalKeys = signalGroups.flat();
+      const contextTags = [
+        "human-labeling-mentioned",
+        "reader-agreement-mentioned",
+        "machine-labeling-mentioned",
+        "mixed-labeling-mentioned",
+        "randomized-design",
+        "synthetic-or-simulated",
+        "random-labels-mentioned",
+      ];
+      function extended(d) {
+        const x = d.expanded;
+        if (!x) return "";
+        const counts = new Map();
+        for (const r of d.records) {
+          for (const f of new Set(r.evidence.map((v) => v.family))) counts.set(f, (counts.get(f) || 0) + 1);
+        }
+        const titles = [
+          t("数据与标注", "Data and labels"),
+          t("论文与项目图像", "Images and results"),
+          t("代码与实现", "Code availability"),
+        ];
+        const units = (id) => n(d.checks.filter((c) => c.id === id).reduce((s, c) => s + (c.units || 0), 0));
+        const projectCount = d.checks.find((c) => c.id === "code-repo")?.checked;
+        const emptyLinks = d.records.filter(
+          (r) => r.kind === "paper" && r.evidence.some((f) => f.family === "code-empty"),
+        ).length;
+        const captions = [
+          t(
+            `已检查 ${units("paper-data-tables")} 个正文表格和 ${units("public-tables")} 个公开数据表文件。数值异常不能单独证明数据是随机编造的。`,
+            `Checked ${units("paper-data-tables")} article tables and ${units("public-tables")} public spreadsheet and CSV files. A numerical anomaly alone cannot establish fabrication.`,
+          ),
+          t(
+            `核对了 ${units("image-reuse")} 张图片的指纹，对 ${units("image-manipulation")} 张进行了像素复核。不能由相似度判断动机。`,
+            `Compared ${units("image-reuse")} indexed images. Checked ${units("image-manipulation")} at pixel level. Similarity cannot establish intent.`,
+          ),
+          t(
+            `直接核查了 ${n(projectCount)} 个项目。无法核实披露时，需确认全文和外部发布情况。`,
+            `Checked ${n(projectCount)} of ${n(x.projects)} catalog repositories directly. A missing link in an abstract requires a full-text or release check.`,
+          ),
+        ];
+        const group = (keys, i) =>
+          `<div class="signal-group"><h3>${titles[i]}</h3>${keys
+            .map((key) => {
+              const count = counts.get(key) || 0;
+              const content = `<span>${label(key)}</span><b>${n(count)}</b>`;
+              return count
+                ? `<a href="#check-${key}">${content}</a>`
+                : `<span class="none">${content}</span>`;
+            })
+            .join(
+              "",
+            )}${i === 2 && emptyLinks ? `<a class="linked-empty" href="#check-paper-code-empty"><span>${t("指向空仓库的论文", "Papers linking to empty repositories")}</span><b>${n(emptyLinks)}</b></a>` : ""}<p>${captions[i]}</p></div>`;
+        const tags = Object.values(x.profiles || {});
+        return `<section id="signals"><div class="signal-head">
+          <h2>${t("需留意的项目与论文", "Potential issues")}</h2>
+          <a href="#check-all">${t("查看全部", "View all")} ${n(x.records)} →</a>
+          </div>
+          <p class="tip">${t(`复查 ${n(x.papers)} 篇论文及 ${n(x.projects)} 个项目。各项可重叠，均为复核线索。`, `Rescreened ${n(x.papers)} papers and ${n(x.projects)} projects. Each count represents records, and the groups can overlap. All remain in the library for review.`)}</p>
+          <div class="signal-grid">${signalGroups.map(group).join("")}</div>
+          <div class="method-tags"><strong>${t("方法提及，不计风险", "Method mentions · no risk points")}</strong>
+          ${contextTags
+            .map((tag) => {
+              const count = tags.filter((t) => t.includes(tag)).length;
+              return count ? `<a href="#tag-${tag}">${label(tag)} ${n(count)} ↗</a>` : "";
+            })
+            .join("")}</div></section>`;
+      }
       function deepOverview(d) {
         const reviewed = d.records.filter((r) => r.deep);
         if (!reviewed.length) return "";
@@ -1263,6 +1446,24 @@
         const policy =
           "https://github.com/yazhouzhu19/imaging-folio-data/blob/main/tools/research-monitor/docs/deep-review.md";
         const entries = [
+          ...(d.expanded
+            ? [
+                [
+                  t("数据与标注规则", "Data and annotation checks"),
+                  t(
+                    "核对分组总数、方差、重复数列、表格中的随机公式、标注来源和读者一致性。真实的随机化试验和声明的模拟本身不会被标记。",
+                    "We check subgroup totals, dispersion, repeated values, random spreadsheet formulas, labeling provenance and agreement. Legitimate randomization or a declared simulation carries no penalty. Workload comparisons require explicit units, duration and staffing.",
+                  ),
+                ],
+                [
+                  t("图像和开源检查", "Image and repository checks"),
+                  t(
+                    "图像核查包括纹理重复、翻转、图注及结果一致性。区分空仓库、说明文件、受限代码和缺少全文。",
+                    "Image checks cover repeated texture, reflected panels, source attribution and result consistency. The code check separates empty Git histories, documentation, inaccessible projects and incomplete disclosures. Missing links are reasons to verify availability. They do not prove misconduct.",
+                  ),
+                ],
+              ]
+            : []),
           [
             t("哪些记录会被移除？", "What leads to removal?"),
             t(
@@ -1317,11 +1518,11 @@
         const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${label(k)}</option>`).join("");
         return `<section id="records" tabindex="-1">
     <div class="heading"><h2><span class="num">${sectionNumber(d, 1)}</span>${t("处理记录与证据", "Decisions and evidence")}</h2>
-      <span class="muted">${t("仅列有处理或提示的记录。规则分数不代表造假概率。", "Only flagged records are listed. Scores do not estimate fraud probabilities.")}</span></div>
+      <span class="muted">${t("仅列有处理或提示的记录。规则分数不代表造假概率。", "Use the filters to inspect evidence. Scores do not estimate fraud probabilities.")}</span></div>
     <div class="tabs" id="tabs" role="group" aria-label="${t("处理状态", "Decision")}"></div>
     <div class="filter">
       <input type="search" id="search" aria-label="${t("搜索处理记录", "Search decisions")}" placeholder="${t("搜索论文标题、项目名、DOI、PMID 或证据", "Search title, project, DOI, PMID or evidence")}">
-      ${hasReviews(d) ? `<select id="scope" aria-label="${t("复核范围", "Review scope")}"><option value="">${t("所有提示记录", "All flagged records")}</option>${options(["deep", "limited", "recalculated", ...(d.records.some((r) => r.deep?.outcome === "changed") ? ["changed"] : [])])}</select>` : ""}
+      ${hasReviews(d) ? `<select id="scope" aria-label="${t("复核范围", "Review scope")}"><option value="">${t("所有提示记录", "All flagged records")}</option>${options([...(d.expanded ? ["extra", ...contextTags] : []), "deep", "limited", "recalculated", ...(d.records.some((r) => r.deep?.outcome === "changed") ? ["changed"] : [])])}</select>` : ""}
       <select id="kind" aria-label="${t("记录类型", "Record type")}"><option value="">${t("论文及项目", "Both types")}</option>${options(kinds)}</select>
       <select id="family" aria-label="${t("证据类型", "Evidence type")}"><option value="">${t("全部证据", "All evidence")}</option>${options(families)}</select>
       <button id="clear">${t("重置", "Reset")}</button>
@@ -1396,7 +1597,9 @@
         "",
       )}</span>${r.deep ? `<span class="review-summary">${esc(r.deep.outcome === "changed" ? t("旧版证据已有变化，需重新复核。", "Evidence has changed since the last review.") : r.deep.summary)}</span>` : ""}</span>
     </summary>
-    <div class="evidence">${reviewNotes(r)}${r.evidence
+    <div class="evidence">${reviewNotes(r)}
+    ${loaded.data.expanded?.profiles?.[r.id]?.length ? `<div class="tip">${t("方法提及", "Method mentions")} · ${loaded.data.expanded.profiles[r.id].map(label).join(" · ")}</div>` : ""}
+    ${r.evidence
       .map(
         (
           f,
@@ -1411,9 +1614,17 @@
       }
       function renderItems() {
         const words = filter.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-        const rows = loaded.data.records.filter((r) => {
+        const x = loaded.data.expanded;
+        const isTag = contextTags.includes(filter.scope);
+        const pool =
+          (isTag || filter.exact) && x ? [...loaded.data.records, ...loaded.context] : loaded.data.records;
+        const rows = pool.filter((r) => {
           if (filter.exact) return filter.exact === r.id;
-          if (filter.scope && !r.deep) return false;
+          if (isTag) {
+            if (!x?.profiles?.[r.id]?.includes(filter.scope)) return false;
+          } else if (filter.scope === "extra") {
+            if (!r.evidence.some((f) => signalKeys.includes(f.family))) return false;
+          } else if (filter.scope && !r.deep) return false;
           if (filter.scope === "limited" && (r.kind !== "paper" || r.deep.fullTextAvailable)) return false;
           if (filter.scope === "recalculated" && r.deep.calculations === 0) return false;
           if (filter.scope === "changed" && r.deep.outcome !== "changed") return false;
@@ -1427,6 +1638,7 @@
             r.id,
             r.url,
             r.reason,
+            ...(x?.profiles?.[r.id] || []).map(label),
             label(r.reason),
             label(decision(r)),
             r.date,
@@ -1453,17 +1665,24 @@
           b.querySelector("small").textContent = n(counts[b.dataset.state]);
         }
         const list = filter.state === "all" ? rows : rows.filter((r) => decision(r) === filter.state);
-        el("scope-note").textContent = filter.scope
+        el("scope-note").textContent = isTag
           ? t(
-              "仅显示经过深度复核的记录。复核说明使用英文。",
-              "Showing deep reviews only. Use Reset to see all flagged records.",
+              "此处显示方法提及，不能证实实际标注方式。",
+              "Mentions supply context. They do not verify how labels were created.",
             )
-          : filter.exact
-            ? t(
-                "正在查看单条记录。重置可查看全部记录。",
-                "Viewing a linked decision. Use Reset to see all flagged records.",
-              )
-            : "";
+          : filter.scope === "extra"
+            ? t("显示扩展规则产生的待复核线索。", "Showing leads from the additional screening rules.")
+            : filter.scope
+              ? t(
+                  "仅显示经过深度复核的记录。复核说明使用英文。",
+                  "Showing deep reviews only. Use Reset to see all flagged records.",
+                )
+              : filter.exact
+                ? t(
+                    "正在查看单条记录。重置可查看全部记录。",
+                    "Viewing a linked decision. Use Reset to see all flagged records.",
+                  )
+                : "";
         el("scope-note").hidden = !el("scope-note").textContent;
         const start = filter.page * pageSize;
         const stop = Math.min(start + pageSize, list.length);
@@ -1486,7 +1705,23 @@
       }
       function followLink() {
         const target = location.hash.slice(1);
-        if (target.startsWith("deep-") && hasReviews(loaded.data)) {
+        if (target.startsWith("check-") && loaded.data.expanded) {
+          const paperOnly = target === "check-paper-code-empty";
+          const id = paperOnly ? "code-empty" : target.slice(6);
+          if (id !== "all" && !signalKeys.includes(id)) return;
+          resetList({
+            kind: paperOnly ? "paper" : "",
+            scope: "extra",
+            family: id === "all" ? "" : id,
+            state: "review",
+          });
+        } else if (
+          target.startsWith("tag-") &&
+          loaded.data.expanded &&
+          contextTags.includes(target.slice(4))
+        ) {
+          resetList({ scope: target.slice(4) });
+        } else if (target.startsWith("deep-") && hasReviews(loaded.data)) {
           const key = target.slice(5);
           resetList({
             scope: ["changed", "recalculated", "limited"].includes(key) ? key : "deep",
@@ -1503,7 +1738,8 @@
           if (!id) return;
           resetList({ query: id, exact: id });
         } else {
-          if (["deep", "coverage", "records", "method"].includes(target)) el(target)?.scrollIntoView();
+          if (["deep", "signals", "coverage", "records", "method"].includes(target))
+            el(target)?.scrollIntoView();
           return;
         }
         el("records").scrollIntoView();
@@ -1539,7 +1775,8 @@
           link.onclick = () => resetList({ state: link.dataset.state });
         el("report").onclick = (event) => {
           const link = event.target.closest("a");
-          if (link?.hash && link.hash === location.hash && /^#(deep-|record\/)/.test(link.hash)) followLink();
+          if (link?.hash && link.hash === location.hash && /^#(deep-|check-|tag-|record\/)/.test(link.hash))
+            followLink();
         };
         for (const [id, delta] of [
           ["prev", -1],
@@ -1557,7 +1794,8 @@
         const { source, data: d } = loaded;
         document.documentElement.lang = t("zh-CN", "en");
         document.title = t("核查报告", "Integrity report") + " · Imaging Folio";
-        el("nav").innerHTML = `${hasReviews(d) ? `<a href="#deep">${label("deep")}</a>` : ""}
+        el("nav").innerHTML =
+          `${d.expanded ? `<a href="#signals">${t("问题线索", "Issues")}</a>` : ""}${hasReviews(d) ? `<a href="#deep">${label("deep")}</a>` : ""}
     <a href="#records">${t("处理记录", "Decisions")}</a>
     <a href="#coverage">${t("覆盖范围", "Coverage")}</a>
     <a href="#method">${t("核查方法", "Methods")}</a>
@@ -1586,7 +1824,7 @@
     <h1>${t("论文与项目核查报告", "Research integrity report")}</h1></div>
     <div class="tools">${source !== "offline" ? `<button id="offline">${t("保存离线报告", "Save offline report")}</button>` : ""}
       <button id="json">${t("下载 JSON", "Download JSON")} ↓</button>
-    </div></div>${status}${summary(d)}${deepOverview(d)}${evidenceList(d)}${coverageRows(d)}${method(d)}`;
+    </div></div>${status}${summary(d)}${extended(d)}${deepOverview(d)}${evidenceList(d)}${coverageRows(d)}${method(d)}`;
         if (el("offline")) el("offline").onclick = saveOffline;
         el("json").onclick = () =>
           save(
@@ -1604,6 +1842,16 @@
         el("report").innerHTML = `<p class="empty">${t("正在核验报告…", "Verifying report…")}</p>`;
         try {
           loaded = await load();
+          loaded.context = (loaded.data.expanded?.context || []).map(([id, title, url]) => ({
+            id,
+            title,
+            url,
+            kind: id.startsWith("github:") ? "github" : "paper",
+            state: "context",
+            date: loaded.data.expanded.checked,
+            score: 0,
+            evidence: [],
+          }));
           render();
           window.addEventListener("hashchange", followLink);
           followLink();
