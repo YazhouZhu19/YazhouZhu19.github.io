@@ -289,3 +289,79 @@ test("web release mirrors the exact integrity report and rejects drift", async (
   await pin('{"schemaVersion":1}');
   await assert.rejects(build, /Invalid integrity report/);
 });
+
+test("implementation evidence is mirrored only when linked to the exact integrity report", async (t) => {
+  const { build, target, file, deployment, directory } = await fixture(t);
+  const row = [
+    "group/model",
+    date,
+    "implementation",
+    "a".repeat(40),
+    "b".repeat(40),
+    true,
+    5,
+    1,
+    1,
+    1,
+    "src/model.py",
+    "c".repeat(40),
+    "Source reviewed",
+    null,
+    "retained",
+    "d".repeat(40),
+  ];
+  const old = JSON.stringify([
+    ["group/model", date, "indeterminate", "a".repeat(40), "b".repeat(40), 5, 0, null, "retained"],
+  ]);
+  const current = JSON.stringify([row]) + "\n";
+  const manifest = (raw: string) => ({ total: 1, sha256: sha(raw), bytes: Buffer.byteLength(raw) });
+  const publish = async (raw: string, changes = {}) => {
+    const body = JSON.stringify({
+      schemaVersion: 1,
+      checked: date.slice(0, 10),
+      collectedAt: date,
+      threshold: 80,
+      counts: {
+        paper: { before: 1, scanned: 1, retained: 1, removed: 0, review: 0 },
+        github: { before: 1, scanned: 1, retained: 1, removed: 0, review: 0 },
+      },
+      checks: [],
+      records: [],
+      repositoryAudit: manifest(old),
+      implementationAudit: { ...manifest(raw), ...changes },
+    });
+    await writeFile(file("repository-audit.json"), old);
+    await writeFile(file("implementation-audit.json"), raw);
+    await writeFile(file("integrity-report.json"), body);
+    await writeFile(
+      join(directory, "deployment.json"),
+      JSON.stringify({ ...deployment, integrityReportSha256: sha(body) }),
+    );
+  };
+  await publish(current);
+  await build();
+  const saved = join(target, "integrity/implementations.json");
+  assert.equal(await readFile(saved, "utf8"), current);
+  assert.equal(await readFile(join(target, "integrity/repositories.json"), "utf8"), old);
+  await writeFile(file("implementation-audit.json"), current.replace("reviewed", "tampered"));
+  await assert.rejects(build, /Invalid data release file: data\/implementation-audit/);
+  await publish(current, { total: 2 });
+  await assert.rejects(build, /Invalid implementationAudit companion/);
+  await publish(current, { bytes: 1 });
+  await assert.rejects(build, /Invalid implementationAudit companion/);
+  for (const index of [3, 4, 11, 15]) {
+    const broken = [...row];
+    broken[index] = "invalid";
+    await publish(JSON.stringify([broken]));
+    await assert.rejects(build, /Invalid implementationAudit companion/);
+  }
+  await publish(JSON.stringify([row.slice(0, -1)]));
+  await assert.rejects(build, /Invalid implementationAudit companion/);
+  assert.equal(await readFile(saved, "utf8"), current);
+  for (const revision of [null, "e".repeat(64)]) {
+    const valid = JSON.stringify([[...row.slice(0, -1), revision]]);
+    await publish(valid);
+    await build();
+    assert.equal(await readFile(saved, "utf8"), valid);
+  }
+});

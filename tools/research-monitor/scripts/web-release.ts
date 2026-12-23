@@ -169,20 +169,31 @@ export async function installWebRelease(output: string, source: Source) {
         "Invalid integrity coverage",
       );
     }
-    if (report.repositoryAudit) {
-      const directory = await read(
-        "data/repository-audit.json",
-        report.repositoryAudit.sha256,
-        32 * 1024 ** 2,
-      );
-      const rows = json(directory);
+    // Only fixed, hash-pinned companions may accompany the report. Never let the
+    // published JSON select a network destination or an output path.
+    const gitObject = (value: unknown) =>
+      value === null || (typeof value === "string" && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(value));
+    for (const [field, sourceFile, mirror, width] of [
+      ["repositoryAudit", "repository-audit", "repositories", 9],
+      ["implementationAudit", "implementation-audit", "implementations", 16],
+    ] as const) {
+      const manifest = report[field];
+      if (manifest == null) continue;
+      const bytes = await read(`data/${sourceFile}.json`, manifest.sha256, 32 * 1024 ** 2);
+      const rows = json(bytes);
       assert.ok(
-        directory.length === report.repositoryAudit.bytes &&
+        bytes.length === manifest.bytes &&
           Array.isArray(rows) &&
-          rows.length === report.repositoryAudit.total,
-        "Invalid repository audit companion",
+          rows.length === manifest.total &&
+          rows.every(
+            (row) =>
+              Array.isArray(row) &&
+              row.length === width &&
+              (field !== "implementationAudit" || [row[3], row[4], row[11], row[15]].every(gitObject)),
+          ),
+        `Invalid ${field} companion`,
       );
-      files.set("integrity/repositories.json", directory);
+      files.set(`integrity/${mirror}.json`, bytes);
     }
     files.set("integrity/report.json", integrity);
   }
