@@ -4,6 +4,10 @@ Medical image analysis papers, open-source projects, news and rule-based evidenc
 
 [Analysis](docs/integrated-analysis.md) uses deterministic rules without a language model. It ranks mainstream directions across three sources, shows problems, techniques and applications, and compares two consecutive 90-day periods. The niche view separates a library-wide shortlist from [reviewed histories](docs/longitudinal-analysis.md) with dated paper, dataset and repository evidence. TF-IDF and BM25 suggestions are leads for review. Team outlook offers a separate AI workflow for a selected public author or user-confirmed name/ORCID watchlist. See [FORESIGHT.md](FORESIGHT.md) for AI models, evidence selection, inference limits and the retained legacy diagnostics.
 
+## Paper integrity checks
+
+The independent data build removes verified retractions, duplicate withdrawals and high-risk records before computing the catalog, archive, rankings and atlas. The [Integrity report](https://yazhouzhu19.github.io/research-monitor/integrity/) shows library-wide screening totals, coverage by check, and searchable evidence. Deeper checks depend on available material and queue progress. The page verifies the latest independent data release, falls back to the bundled verified report with a visible warning, and supports offline HTML and JSON export. **Papers → Integrity checks** shows remaining review items and check coverage. **Open source → How checks work** lists flagged project claims. **Full archive and filters → Information screening** compares the retained records. Legacy releases without the gate retain their original status controls. Personal notes and reading lists are kept. See [screening methods and limits](docs/information-screening.md).
+
 ## Research Atlas
 
 The **Research Atlas** link in both Folio navigation bars opens `/research-monitor/atlas/`. Its React entry, globe, map and affiliation index load only on that page. Choose a city on the map or in the explorer, then use **Links** to inspect papers shared with another city. The timeline plays the last twelve calendar months. **All** includes older papers.

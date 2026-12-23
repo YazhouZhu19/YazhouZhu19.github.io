@@ -152,7 +152,7 @@ async function mount({ client, review: R, prior }) {
     qfilter: "",
   };
   const state = {
-    papers: { q: "", dir: "", area: "", source: "", period: "", sort: "new" },
+    papers: { q: "", dir: "", area: "", source: "", period: "", integrity: "", sort: "new" },
     open: { q: "", topic: "", lang: "", sort: "stars" },
     news: { q: "", source: "", topic: "", sort: "new" },
     authors: { q: "", dir: "", sort: "count", only: false },
@@ -343,7 +343,7 @@ async function mount({ client, review: R, prior }) {
    .map(([id, t]) => `<button data-a="go:${id}" ${S.view === id ? 'aria-current="page"' : ""}>${t}</button>`)
    .join(
      "",
-   )}</div><a class="atlasEntry" href="${import.meta.env.BASE_URL}atlas/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.7" ry="10"/><path d="M2 12h20"/></svg>Research Atlas</a><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
+   )}</div><a class="atlasEntry" href="${import.meta.env.BASE_URL}atlas/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.7" ry="10"/><path d="M2 12h20"/></svg>Research Atlas</a><a class="integrityEntry" href="${import.meta.env.BASE_URL}integrity/">Integrity report</a><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
     if (refresh) $("mast").prepend(refresh);
     $("foot").innerHTML =
       `<div class="line between wrap foot">${logo()}<span class="small mute">Medical image analysis · ${date} edition</span><div class="line">${workspace()}${btn("sources", "Data sources", "link")}${btn("rules", "Review criteria", "link")}</div></div>`;
@@ -488,8 +488,124 @@ async function mount({ client, review: R, prior }) {
       );
     return authors.join(" ") + (p.authors.length > lim ? " et al." : "");
   }
+  const screened = D.integrityVersion === 1;
+  const noticeDate = D.publicationIndex?.checked;
+  const audit = D.publicationIndex?.screening;
+  const projectReviews = Object.entries(audit?.findings || {}).filter(
+    ([k, rows]) => k.startsWith("github:") && rows.some((f) => f.review),
+  );
+  const statusOf = (p) => (screened ? (p.integrity?.state ?? "unflagged") : "unknown");
+  const checks = {
+    review: "Needs review",
+    notice: "Notices & labels",
+    context: "Split clarified in paper",
+    retracted: "Retracted",
+    unflagged: "No flags found",
+    unknown: "Insufficient data",
+  };
+  function matchesCheck(p, filter) {
+    const status = statusOf(p);
+    if (!filter) return true;
+    if (filter === "exclude-retracted") return status !== "retracted";
+    if (filter === "hide") return status === "unknown" || status === "unflagged" || status === "context";
+    if (filter === "image") return !!p.sample?.figures;
+    if (filter === "reference") return !!p.sample?.sampled;
+    if (filter === "repro") return p.integrity?.reasons?.some((f) => f.kind === "repro");
+    if (filter === "split" || filter === "numbers")
+      return p.integrity?.reasons?.some((r) =>
+        filter === "split" ? r.kind === "split" : ["metric", "consistency"].includes(r.kind),
+      );
+    return status === filter;
+  }
+  function checkBar(rows, chosen) {
+    if (!screened)
+      return `<p class="fine">This edition has no integrity checks. ${workspace("papers/library", "Run a local comparison")}</p>`;
+    const choices = [
+      ["", "All records"],
+      ...(noticeDate && !audit ? [["exclude-retracted", "Exclude retracted"]] : []),
+      ["hide", "Hide flagged records"],
+      ...Object.entries(checks).filter(([k]) => (noticeDate && !audit) || k !== "retracted"),
+      ["split", "Patient splits"],
+      ["numbers", "Numerical checks"],
+      ...(audit
+        ? [
+            ["image", "Figures screened"],
+            ["reference", "References checked"],
+            ["repro", "Result checks"],
+          ]
+        : []),
+    ].map(([key, name]) => [key, name + " (" + num(rows.filter((p) => matchesCheck(p, key)).length) + ")"]);
+    return `<div class="integrity-bar small"><label for="integrity">Integrity checks</label>
+      ${select("integrity", chosen, choices, "Integrity checks")}
+      <span class="mute" role="status">${num(rows.filter((p) => p.integrity?.state === "review").length)} need review · ${num(rows.filter((p) => p.integrity?.state === "notice").length)} notices or labels${audit ? "" : noticeDate ? " · " + num(rows.filter((p) => p.integrity?.state === "retracted").length) + " retracted" : " · Publication index unavailable"}</span>
+      ${btn("integrity-help", "How checks work", "link end", "info")}</div>`;
+  }
+  function auditSummary() {
+    if (!audit) return "";
+    return `<h3 class="space">Removed before indexing</h3>
+    <p class="mt">${num(audit.retracted)} retracted papers · ${num(audit.withdrawn)} withdrawn as duplicates · ${num(audit.riskPapers)} high-risk papers · ${num(audit.riskProjects)} high-risk projects</p>
+    <p class="mt">PubMed · ${E(audit.pubmed)}. High risk requires two strong evidence categories totaling at least ${num(audit.threshold)} points. Scores are uncalibrated.</p>
+    <h3 class="space">Library-wide screening</h3>
+    <p class="mt">${num(audit.figures)} figures across ${num(audit.imagePapers)} papers · ${num(audit.references)} citations across ${num(audit.referencePapers)} papers · ${num(audit.projectReferences)} project citations · ${num(audit.projects)} projects screened.</p>
+    <p class="mt">${num(audit.metrics)} arithmetic checks · ${num(audit.artifacts)} artifact checks · ${num(audit.independent)} independent run comparisons. Deeper checks depend on available materials and queue progress. Missing material carries no penalty.</p>
+    ${projectReviews.length ? '<h3 class="space">Project claims to review</h3>' : ""}
+    ${projectReviews
+      .slice(0, 20)
+      .map(
+        ([k, fs]) =>
+          `<p class="mt hardwrap">${external("https://github.com/" + k.slice(7), k.slice(7))} · ${fs
+            .filter((f) => f.review)
+            .map((f) => E(f.detail))
+            .join(" ")}</p>`,
+      )
+      .join("")}`;
+  }
+  function checkHelp() {
+    show(
+      "Integrity checks",
+      `<h2>What to check before citing</h2>
+      ${auditSummary()}
+      <h3 class="space">Publication status</h3><p class="mt">${noticeDate ? external("https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/", "Crossref · Retraction Watch") + " · Index retrieved " + E(noticeDate) + ". Original DOI or PMID matches only. We check for reinstatements." : "This edition has no publication index."} A notice is separate from the original.</p>
+      <h3 class="space">Manual review</h3><p class="mt">Verify metrics, intervals and patient separation. See ${external("https://github.com/RSNA/CLAIM/blob/main/claim_full.md", "CLAIM, item 20")}.</p>
+      <p class="mt">Review shared controls, comparison figures and ambiguous citations in context.</p>`,
+    );
+  }
+  function checkEvidence(p) {
+    if (!screened) return "";
+    const status = statusOf(p);
+    const open = !!p.sample || !!p.integrity?.reasons || !["unflagged", "unknown"].includes(status);
+    const coverage = !noticeDate
+      ? "Publication index unavailable."
+      : p.noPublicationId
+        ? "No original DOI or PMID for the status check."
+        : "Retraction Watch index · " +
+          E(noticeDate) +
+          (p.integrity?.reasons?.some((r) => r.kind === "publication") ? "" : " · No matching notice.");
+    return `<details class="integrity-detail" ${open ? "open" : ""}><summary>Integrity checks · ${E(checks[status])}</summary>
+      ${(p.integrity?.reasons || []).map((r) => `<p class="mt">${E(r.message)}</p>${r.excerpt ? `<blockquote>${E(r.excerpt)}</blockquote>` : ""}`).join("")}
+      ${(p.integrity?.links || []).map((r) => `<p class="mt">${external(r.url, r.title)} · ${E(r.basis)}</p>`).join("")}
+      ${audit ? `<p class="mt">${p.sample?.figures ? num(p.sample.figures) + " figures compared" : "Figures not checked"} · ${p.sample?.sampled ? num(p.sample.verified) + " of " + num(p.sample.sampled) + " checked references matched" : "References not checked"}</p>` : ""}
+      <p class="fine">${coverage} ${status === "unknown" ? "No abstract for numerical or split checks." : ""} Evidence is limited to the material shown.</p></details>`;
+  }
+  function checkBadge(p) {
+    const state = statusOf(p);
+    if (!screened || state === "unflagged" || state === "unknown") return "";
+    if (state === "context") return '<span class="tag outline">Split clarified in paper</span>';
+    const label =
+      state === "review"
+        ? {
+            image: "Compare figures",
+            reference: "Check reference",
+            repro: "Check results",
+            split: "Check patient split",
+            metric: "Check metric",
+            consistency: "Check interval",
+          }[p.integrity.reasons?.[0]?.kind]
+        : null;
+    return `<span class="tag wait">${E(label || (state === "notice" ? "Publication update" : checks[state]))}</span>`;
+  }
   function paperCard(p, short = false) {
-    return `<article class="feeditem ${short ? "compact" : ""}"><div class="flex"><div class="meta"><time>${pretty(p.date)}</time><span class="kind">${E(p.source)}</span>${!short && p.journal ? "<span>" + E(p.journal) + "</span>" : ""}</div><h3>${saveCard(p)}</h3><div class="summary">${authorLine(p, short ? 2 : 4)}</div>
+    return `<article class="feeditem ${short ? "compact" : ""}"><div class="flex"><div class="meta"><time>${pretty(p.date)}</time><span class="kind">${E(p.source)}</span>${!short && p.journal ? "<span>" + E(p.journal) + "</span>" : ""}${checkBadge(p)}</div><h3>${saveCard(p)}</h3><div class="summary">${authorLine(p, short ? 2 : 4)}</div>
  ${
    short
      ? ""
@@ -643,6 +759,9 @@ async function mount({ client, review: R, prior }) {
     return (
       heading +
       archiveLink +
+      (isRepo && audit
+        ? `<div class="integrity-bar small"><b>Integrity checks</b><span class="mute">Full archive · ${num(projectReviews.length)} projects need review</span>${btn("integrity-help", "How checks work", "link end", "info")}</div>`
+        : "") +
       `<div class="filters">${search("q", f.q, ask)}${fields}${select("sort", f.sort, sorts, "Sort order")}${btn("reset", "Reset", "link")}</div><div id="results">${results(view)}</div>`
     );
   }
@@ -661,6 +780,11 @@ async function mount({ client, review: R, prior }) {
           (!f.area || p.scenarios.includes(f.area)) &&
           qmatch(f.q, p.title, p.authors, p.doi, p.journal),
       );
+      above = checkBar(
+        scope.filter((x) => x.date.startsWith(f.period)),
+        f.integrity,
+      );
+      scope = scope.filter((p) => matchesCheck(p, f.integrity));
       list = scope.filter((x) => x.date.startsWith(f.period));
       card = paperCard;
       let n = monthKeys.map((key) => scope.filter((p) => p.date.startsWith(key)).length);
@@ -1162,6 +1286,7 @@ async function mount({ client, review: R, prior }) {
         `<div class="line between"><span class="caps rust">${E(x.source)} · ${pretty(x.date)}</span>${mark(x)}</div>
  <h2 class="mt">${E(x.title)}</h2><div class="by">${authorLine(x, 18)}</div><div class="small mute mt">${E(x.journal)}</div>
  <div class="actionbar">${external(x.url, "Open paper", "btn primary")}${x.doi ? external("https://doi.org/" + x.doi, "DOI", "btn") : ""}${btn("cite:" + i, "Copy citation", "btn")}</div>
+ ${checkEvidence(x)}
  <h3>Abstract</h3><p class="abstract" id="abstractText">Opening the archived abstract…</p><div class="line wrap">${x.directions.map((d) => btn("browse:" + d, shortM[M.findIndex((m) => m.id === d)], "tag")).join("")}</div>`,
       );
       const dest = $("abstractText");
@@ -1584,6 +1709,8 @@ async function mount({ client, review: R, prior }) {
         return rules();
       case "mainrules":
         return mainRules();
+      case "integrity-help":
+        return checkHelp();
       case "sources":
         return sources();
       case "find":
@@ -1673,6 +1800,7 @@ async function mount({ client, review: R, prior }) {
     if (e.target.tagName === "SELECT" && state[S.view] && Object.hasOwn(state[S.view], id)) {
       state[S.view][id] = value;
       redrawList();
+      if (id === "integrity") $("integrity")?.focus({ preventScroll: true });
     }
   });
   $("modal").addEventListener("click", (e) => {

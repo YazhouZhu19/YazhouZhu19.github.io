@@ -226,3 +226,52 @@ test("only a local preview may omit the legacy compatibility tree", async (t) =>
   await assert.rejects(verifyLegacyData(join(folder, "absent"), true), { code: "ENOENT" });
   await assert.rejects(verifyLegacyData(folder, true), /Incomplete or modified/);
 });
+
+test("web release mirrors the exact integrity report and rejects drift", async (t) => {
+  const { build, target, file, deployment, directory } = await fixture(t);
+  const body = JSON.stringify({
+    schemaVersion: 1,
+    checked: date.slice(0, 10),
+    collectedAt: date,
+    threshold: 80,
+    counts: {
+      paper: { before: 1, scanned: 1, retained: 1, removed: 0, review: 0 },
+      github: { before: 0, scanned: 0, retained: 0, removed: 0, review: 0 },
+    },
+    checks: [],
+    records: [],
+  });
+  const pin = (text: string) =>
+    writeFile(
+      join(directory, "deployment.json"),
+      JSON.stringify({ ...deployment, integrityReportSha256: sha(text) }),
+    );
+  await pin(body);
+  await writeFile(file("integrity-report.json"), body);
+  await build();
+  assert.equal(await readFile(join(target, "integrity/report.json"), "utf8"), body);
+  assert.equal(
+    JSON.parse(await readFile(join(target, "deployment.json"), "utf8")).integrityReportSha256,
+    sha(body),
+  );
+  const stale = body.replace('"retained":1', '"retained":2');
+  await pin(stale);
+  await writeFile(file("integrity-report.json"), stale);
+  await assert.rejects(build, /Integrity report paper count mismatch/);
+  for (const [text, error] of [
+    [body.replace('"review":0', '"review":1'), /decision count mismatch/],
+    [
+      body.replace('"checks":[]', '"checks":[{"total":1,"checked":1,"missing":1,"failed":0,"pending":0}]'),
+      /Invalid integrity coverage/,
+    ],
+    [body.replace(date, "2026-11-30T00:00:00.000Z"), /Integrity report collection mismatch/],
+  ] as const) {
+    await pin(text);
+    await writeFile(file("integrity-report.json"), text);
+    await assert.rejects(build, error);
+  }
+  await writeFile(file("integrity-report.json"), '{"schemaVersion":1}');
+  await assert.rejects(build, /Invalid data release file: data\/integrity-report/);
+  await pin('{"schemaVersion":1}');
+  await assert.rejects(build, /Invalid integrity report/);
+});

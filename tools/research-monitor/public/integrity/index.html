@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>核查报告 · Imaging Folio</title>
+    <style>
+      :root {
+        --paper: #faf9f4;
+        --panel: #fffefa;
+        --ink: #182922;
+        --pine: #115744;
+        --sub: #58675f;
+        --rule: #d5d9cf;
+        --pale: #e3efe6;
+        --rust: #a44728;
+        --gold: #96581f;
+        --serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+        --mono: "SFMono-Regular", Consolas, Menlo, monospace;
+        scroll-padding-top: 18px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        width: min(92%, 1180px);
+        margin: 0 auto;
+        font:
+          15px/1.65 "Helvetica Neue",
+          Arial,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        overflow-wrap: anywhere;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3,
+      .brand {
+        font: normal 30px/1.24 var(--serif);
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 48px);
+      }
+      h2 {
+        font-size: 27px;
+      }
+      a,
+      button {
+        color: var(--pine);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button,
+      select,
+      input {
+        background: none;
+        border: 0;
+        font: inherit;
+        padding: 0;
+      }
+      input,
+      select {
+        min-width: 0;
+        background: var(--panel);
+        border: 1px solid #bcc7bd;
+        padding: 9px 12px;
+        color: var(--ink);
+        border-radius: 3px;
+      }
+      button {
+        min-height: 38px;
+      }
+      button:disabled {
+        color: var(--sub);
+        opacity: 0.6;
+        cursor: default;
+      }
+      button:not(:disabled):hover,
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      :focus-visible {
+        outline: 3px solid #1d766a;
+        outline-offset: 3px;
+      }
+      .flex,
+      .brand,
+      nav,
+      header,
+      footer,
+      .tabs,
+      .legend,
+      .heading,
+      .filter,
+      .tools,
+      .meta,
+      .pager,
+      .links {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer,
+      .heading,
+      .pager {
+        justify-content: space-between;
+      }
+      header {
+        min-height: 84px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .brand {
+        font-size: 31px;
+        letter-spacing: -0.045em;
+        gap: 10px;
+        color: var(--ink);
+      }
+      .brand svg,
+      .brand em {
+        color: var(--pine);
+      }
+      nav,
+      footer,
+      .filter,
+      .tabs,
+      .tools {
+        font-size: 14px;
+      }
+      nav {
+        gap: 26px;
+      }
+      nav a {
+        color: var(--ink);
+      }
+      nav button {
+        border-left: 1px solid var(--rule);
+        padding-left: 20px;
+      }
+      .title {
+        padding: 34px 0 24px;
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        align-items: end;
+        flex-wrap: wrap;
+      }
+      .eyebrow,
+      .num,
+      .stamp {
+        font: 12px/1.5 var(--mono);
+        letter-spacing: 0.055em;
+        color: var(--pine);
+      }
+      .eyebrow {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+      .eyebrow:before {
+        content: "";
+        width: 24px;
+        height: 2px;
+        background: var(--pine);
+      }
+      .tools button {
+        padding: 0 15px;
+        border: 1px solid var(--pine);
+        border-radius: 3px;
+      }
+      .tools button:hover {
+        background: var(--pale);
+      }
+      .notice,
+      .warning {
+        margin: 0 0 20px;
+        padding: 12px 18px;
+        background: #fbefd8;
+        color: #714411;
+        border-left: 3px solid var(--gold);
+      }
+      .metrics {
+        border-top: 2px solid var(--ink);
+        border-bottom: 1px solid var(--ink);
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 22px 0;
+      }
+      .metric {
+        padding-left: clamp(16px, 3vw, 42px);
+        border-left: 1px solid var(--rule);
+      }
+      .metric:first-child {
+        padding-left: 0;
+        border-left: 0;
+      }
+      .metric dt {
+        font-weight: 500;
+      }
+      .metric dd:first-of-type {
+        font: normal clamp(34px, 4vw, 49px) / 1.24 var(--serif);
+        letter-spacing: -0.04em;
+      }
+      .metric small,
+      .muted,
+      .meta,
+      .stamp,
+      footer,
+      .tip,
+      .legend {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .metric small {
+        display: flex;
+        gap: 4px 16px;
+        flex-wrap: wrap;
+      }
+      .results {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        font-size: 14px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .results div {
+        display: flex;
+        align-items: baseline;
+        gap: 4px 18px;
+        flex-wrap: wrap;
+      }
+      .results dt {
+        font-weight: 600;
+        color: var(--pine);
+      }
+      .removed,
+      .removed a {
+        color: var(--rust);
+      }
+      .review,
+      .review a {
+        color: var(--gold);
+      }
+      .retained,
+      .retained a {
+        color: var(--pine);
+      }
+      .tip {
+        margin-top: 12px;
+      }
+      section {
+        margin-top: 42px;
+      }
+      .heading {
+        gap: 12px;
+        margin-bottom: 15px;
+        align-items: baseline;
+      }
+      .num {
+        display: inline-block;
+        vertical-align: middle;
+        font-size: 14px;
+        margin-right: 12px;
+        letter-spacing: 0;
+      }
+      .legend {
+        gap: 6px 19px;
+      }
+      .legend span,
+      .label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .key {
+        width: 10px;
+        height: 10px;
+        display: inline-block;
+      }
+      .checked {
+        background: #226c57;
+      }
+      .missing {
+        background: #d8ddd3;
+      }
+      .failed {
+        background: #bb6743;
+      }
+      .pending {
+        background: repeating-linear-gradient(-45deg, #94a1ab 0, #94a1ab 2px, #e2e7eb 2px, #e2e7eb 4px);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 13px 12px;
+        text-align: right;
+        border-bottom: 1px solid var(--rule);
+      }
+      thead th {
+        font-weight: 500;
+        font-size: 13px;
+        color: var(--sub);
+        border-top: 1px solid var(--ink);
+      }
+      thead th:first-child,
+      tbody th {
+        text-align: left;
+      }
+      tbody th {
+        font-weight: 500;
+        width: 24%;
+      }
+      tbody .kind {
+        background: #edf0e8;
+        padding: 6px 12px;
+        color: var(--pine);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .progress {
+        width: 27%;
+      }
+      .coverage {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .coverage b {
+        min-width: 58px;
+        color: var(--pine);
+        font: 13px var(--mono);
+      }
+      .bar {
+        display: flex;
+        height: 10px;
+        background: #f0f0eb;
+        flex: 1;
+      }
+      .bar i {
+        height: 100%;
+      }
+      .note {
+        display: block;
+        font-size: 12px;
+        color: var(--sub);
+        line-height: 1.45;
+        margin-top: 3px;
+        font-weight: 400;
+      }
+      .legend-note {
+        font-size: 13px;
+        color: var(--sub);
+        margin: 10px 0;
+      }
+      .tabs {
+        gap: 6px 26px;
+        border-top: 1px solid var(--ink);
+        border-bottom: 1px solid var(--rule);
+      }
+      .tabs button {
+        padding: 10px 0 9px;
+        margin-bottom: -1px;
+        color: var(--sub);
+        border-bottom: 3px solid transparent;
+      }
+      .tabs button[aria-pressed="true"] {
+        color: var(--pine);
+        border-color: var(--pine);
+        font-weight: 600;
+      }
+      .tabs small {
+        font: 12px var(--mono);
+        margin-left: 5px;
+      }
+      .filter {
+        gap: 10px;
+        margin: 18px 0;
+      }
+      .filter input {
+        width: 420px;
+        max-width: 100%;
+        flex: 1;
+      }
+      .filter label {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+      .filter .muted {
+        margin-left: auto;
+      }
+      .filter button {
+        padding: 0 5px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: 100px minmax(0, 1fr) 24px;
+        gap: 10px;
+        padding: 18px 6px 18px 0;
+        align-items: start;
+      }
+      details {
+        border-bottom: 1px solid var(--rule);
+      }
+      summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary:after {
+        content: "+";
+        font: 22px var(--mono);
+        text-align: center;
+        color: var(--pine);
+      }
+      details[open] > summary:after {
+        content: "−";
+      }
+      summary:hover .item-title,
+      summary:hover .method {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .status {
+        font-size: 13px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .item-title {
+        display: block;
+        font: 19px/1.35 var(--serif);
+      }
+      .meta {
+        margin-top: 4px;
+        gap: 2px 16px;
+      }
+      #items,
+      .methods {
+        border-top: 1px solid var(--rule);
+      }
+      .evidence {
+        margin: 0 32px 22px 110px;
+        padding: 14px 20px;
+        background: var(--panel);
+        border-left: 2px solid #aebdb0;
+        font-size: 14px;
+      }
+      .flag + .flag {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+      }
+      .flag b {
+        font-size: 13px;
+      }
+      .links {
+        margin-top: 12px;
+        gap: 6px 20px;
+      }
+      .flag a,
+      .links a,
+      .methods a,
+      .empty a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .pager {
+        margin: 12px 0;
+        gap: 8px;
+      }
+      .methods summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 4px 14px 0;
+      }
+      .methods p {
+        max-width: 940px;
+        font-size: 14px;
+        margin: 0 36px 16px 0;
+        color: #3d5046;
+      }
+      .empty {
+        padding: 32px 6px;
+        text-align: center;
+        color: var(--sub);
+      }
+      footer {
+        margin: 48px 0 25px;
+        border-top: 1px solid var(--ink);
+        padding-top: 16px;
+      }
+      @media (max-width: 870px) {
+        header {
+          padding: 14px 0;
+          gap: 6px;
+        }
+        nav {
+          gap: 15px;
+        }
+        .brand {
+          font-size: 26px;
+        }
+        .brand svg {
+          width: 34px;
+        }
+        .metric small {
+          gap: 2px 10px;
+        }
+        th,
+        td {
+          padding: 10px 7px;
+        }
+        .progress {
+          width: 20%;
+        }
+        .heading {
+          align-items: start;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          width: 91%;
+        }
+        nav {
+          font-size: 13px;
+          gap: 13px;
+          width: 100%;
+          justify-content: space-between;
+        }
+        nav button {
+          padding-left: 12px;
+        }
+        .title {
+          padding: 22px 0 16px;
+          gap: 10px;
+        }
+        .tools {
+          gap: 8px 12px;
+        }
+        .tools button {
+          font-size: 13px;
+          padding: 0 10px;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, 1fr);
+          row-gap: 18px;
+          padding: 16px 0;
+        }
+        .metric:nth-child(odd) {
+          padding-left: 0;
+          border: 0;
+        }
+        .metric small {
+          font-size: 12px;
+          gap: 2px 8px;
+        }
+        .results {
+          font-size: 13px;
+        }
+        .results div {
+          gap: 0 12px;
+        }
+        .results dt {
+          width: 100%;
+        }
+        .metric dt {
+          font-size: 14px;
+        }
+        section {
+          margin-top: 34px;
+        }
+        h2 {
+          font-size: 23px;
+        }
+        .heading {
+          display: block;
+        }
+        .heading > :nth-child(2) {
+          margin-top: 8px;
+        }
+        .legend {
+          gap: 5px 12px;
+          font-size: 12px;
+        }
+        table,
+        tbody {
+          display: block;
+        }
+        thead {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        tr {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 8px 2px;
+          border-bottom: 1px solid var(--rule);
+          padding: 12px 0;
+        }
+        tr.group {
+          display: block;
+          padding: 0;
+        }
+        tbody th,
+        td,
+        .progress {
+          display: block;
+          width: auto;
+          padding: 0;
+          border: 0;
+          text-align: left;
+        }
+        tbody th,
+        .progress {
+          grid-column: 1/-1;
+        }
+        .progress {
+          grid-row: 2;
+        }
+        .coverage b {
+          min-width: 50px;
+          font-size: 12px;
+          text-align: right;
+        }
+        td[data-label]:before {
+          content: attr(data-label);
+          display: block;
+          font-size: 11px;
+          color: var(--sub);
+        }
+        td[data-label] {
+          font-size: 13px;
+        }
+        .summary {
+          grid-template-columns: minmax(0, 1fr) 22px;
+          gap: 4px 8px;
+          padding: 12px 2px 14px 0;
+        }
+        .summary .status {
+          grid-column: 1/-1;
+        }
+        .item-title {
+          font-size: 18px;
+        }
+        .evidence {
+          margin: 0 0 16px;
+          padding: 12px;
+        }
+        .filter {
+          gap: 8px 10px;
+        }
+        .filter input {
+          flex-basis: 100%;
+        }
+        .filter select {
+          max-width: 47%;
+          font-size: 13px;
+          padding: 7px 5px;
+        }
+        .filter button {
+          padding: 0;
+          font-size: 13px;
+        }
+        .tabs {
+          gap: 0 15px;
+          font-size: 13px;
+        }
+        .tabs small {
+          font-size: 11px;
+          margin-left: 3px;
+        }
+        .meta {
+          font-size: 12px;
+          gap: 3px 12px;
+        }
+        .methods p {
+          margin-right: 5px;
+        }
+        footer {
+          gap: 8px;
+        }
+      }
+      @media print {
+        nav,
+        .tools,
+        .filter,
+        .tabs,
+        .pager {
+          display: none;
+        }
+        body {
+          width: 100%;
+        }
+        tr,
+        details {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a id="home" class="brand" href="https://yazhouzhu19.github.io/research-monitor/">
+        <svg aria-hidden="true" viewBox="0 0 42 42" width="43" height="43">
+          <path d="M2 28 21 18 40 28 21 38Z" fill="currentColor" opacity=".42" />
+          <path
+            d="M2 21 21 11 40 21 21 31Z"
+            stroke="var(--paper)"
+            stroke-width="1.5"
+            fill="currentColor"
+            opacity=".8"
+          />
+          <path d="M2 14 21 4 40 14 21 24Z" stroke="var(--paper)" stroke-width="1.4" fill="currentColor" />
+          <path d="M13 14 21 10 29 14 21 18Z" fill="none" stroke="var(--paper)" stroke-width="1.55" /></svg
+        ><span>Imaging <em>Folio</em></span>
+      </a>
+      <nav id="nav"></nav>
+    </header>
+    <main id="report" aria-busy="true"><p class="empty">正在核验报告…</p></main>
+    <footer id="foot"></footer>
+    <script id="snapshot" type="application/octet-stream"></script>
+    <script>
+      "use strict";
+
+      const el = (id) => document.getElementById(id);
+      let en = new URLSearchParams(location.search).get("lang") === "en";
+      const t = (zh, english) => (en ? english : zh);
+      const n = (count) => (Number.isSafeInteger(count) ? count.toLocaleString("en-US") : "—");
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const labels = {
+        paper: ["论文", "Papers"],
+        github: ["项目", "Projects"],
+        scanned: ["已筛查", "Screened"],
+        retained: ["保留", "Retained"],
+        removed: ["已移除", "Removed"],
+        review: ["待复核", "Review"],
+        context: ["相关记录", "Context"],
+        all: ["全部", "All"],
+        total: ["适用记录", "Eligible"],
+        checked: ["已核查", "Checked"],
+        missing: ["材料不足", "Insufficient"],
+        failed: ["核查失败", "Failed"],
+        pending: ["未核查", "Pending"],
+        retracted: ["原文已撤稿", "Retracted publication"],
+        "withdrawn-duplicate": ["重复发表撤回", "Duplicate withdrawn"],
+        "high-risk": ["风险证据达到移除条件", "Risk threshold met"],
+        publication: ["出版状态", "Publication status"],
+        image: ["图版查重", "Image duplication"],
+        reference: ["引文核验", "Citation identity"],
+        repro: ["实验复算", "Recalculation"],
+        abstract: ["摘要筛查", "Abstract screening"],
+        notice: ["出版通告", "Publication notice"],
+        metric: ["指标范围", "Metric range"],
+        split: ["数据划分", "Dataset split"],
+        consistency: ["数值一致性", "Numerical consistency"],
+      };
+      const label = (key) => (Object.hasOwn(labels, key) ? t(...labels[key]) : esc(key));
+      const kinds = ["paper", "github"];
+      const states = ["removed", "review", "context"];
+      const coverage = ["checked", "missing", "failed", "pending"];
+      const units = {
+        digest: ["文件指纹", "File fingerprints"],
+        image: ["图版", "Figures"],
+        local: ["标识", "Identifiers"],
+        reference: ["引文", "Citations"],
+        repro: ["复算次数", "Recalculations"],
+      };
+      function safeLink(raw, text) {
+        try {
+          const url = new URL(raw);
+          if (url.protocol === "https:" && !url.username && !url.password)
+            return `<a target="_blank" rel="noreferrer noopener" href="${esc(url.href)}">${esc(text)} ↗</a>`;
+        } catch {}
+        return "";
+      }
+
+      // The web site's ../data/ tree is a frozen archive. Only the independent data
+      // publication and the hash-pinned mirror beside this page may supply a report.
+      async function get(url, limit) {
+        const response = await fetch(url, {
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!response.ok || Number(response.headers.get("content-length")) > limit)
+          throw Error("Unavailable file");
+        const reader = response.body.getReader(),
+          chunks = [];
+        let size = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.length;
+          if (size > limit) {
+            await reader.cancel();
+            throw Error("Report exceeds size limit");
+          }
+          chunks.push(value);
+        }
+        return new Blob(chunks).arrayBuffer();
+      }
+      const parse = (buffer) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer));
+      async function metadata(root) {
+        const file = new URL("deployment.json", root);
+        file.searchParams.set("verify", Date.now());
+        return parse(await get(file, 8192));
+      }
+      function expectHash(hash) {
+        if (typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)) throw Error("No published report");
+      }
+      async function verify(bytes, hash, paperCount, source) {
+        expectHash(hash);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex !== hash) throw Error("Checksum mismatch");
+        const data = parse(bytes);
+        const count = (value) => Number.isSafeInteger(value) && value >= 0;
+        if (
+          data.schemaVersion !== 1 ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(data.checked) ||
+          !count(data.threshold) ||
+          !kinds.every((k) =>
+            ["before", "scanned", "retained", "removed", "review"].every((key) =>
+              count(data.counts?.[k]?.[key]),
+            ),
+          ) ||
+          data.counts.paper.retained !== paperCount ||
+          !Array.isArray(data.checks) ||
+          data.checks.some(
+            (c) =>
+              !kinds.includes(c.kind) ||
+              !count(c.total) ||
+              coverage.some((k) => !count(c[k])) ||
+              coverage.reduce((sum, k) => sum + c[k], 0) !== c.total,
+          ) ||
+          !Array.isArray(data.records) ||
+          data.records.some(
+            (r) =>
+              !kinds.includes(r.kind) ||
+              !states.includes(r.state) ||
+              !Array.isArray(r.evidence) ||
+              r.evidence.some((f) => !f || typeof f.family !== "string") ||
+              (r.state === "removed" &&
+                !["retracted", "withdrawn-duplicate", "high-risk"].includes(r.reason)),
+          )
+        )
+          throw Error("Invalid report");
+        for (const kind of kinds) {
+          const totals = data.counts[kind];
+          if (
+            totals.before !== totals.retained + totals.removed ||
+            totals.review > totals.retained ||
+            ["removed", "review"].some(
+              (s) => data.records.filter((r) => r.kind === kind && r.state === s).length !== totals[s],
+            )
+          )
+            throw Error("Inconsistent decision counts");
+        }
+        return { bytes, hash, data, source };
+      }
+      async function fetchReport(root, path, meta, source) {
+        expectHash(meta.integrityReportSha256);
+        const file = new URL(path, root);
+        file.searchParams.set("v", meta.integrityReportSha256);
+        const result = await verify(
+          await get(file, 16 * 1024 ** 2),
+          meta.integrityReportSha256,
+          meta.paperCount,
+          source,
+        );
+        if (meta.collectedAt && result.data.collectedAt !== meta.collectedAt) throw Error("Stale report");
+        return result;
+      }
+      async function load() {
+        const snap = el("snapshot");
+        if (snap.textContent.trim()) {
+          const bytes = Uint8Array.from(atob(snap.textContent.trim()), (c) => c.charCodeAt(0)).buffer;
+          return verify(bytes, snap.dataset.sha256, Number(snap.dataset.papers), "offline");
+        }
+        const webRoot = new URL("../", location.href);
+        el("home").href = webRoot.href;
+        const web = await metadata(webRoot);
+        try {
+          const dataRoot = new URL(web.dataBaseUrl);
+          const local =
+            dataRoot.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(dataRoot.hostname);
+          if (
+            (!local && dataRoot.protocol !== "https:") ||
+            dataRoot.username ||
+            dataRoot.password ||
+            dataRoot.search ||
+            dataRoot.hash
+          )
+            throw Error("Invalid data URL");
+          if (!dataRoot.pathname.endsWith("/")) dataRoot.pathname += "/";
+          const latest = await metadata(dataRoot);
+          if (latest.role === "web") throw Error("Expected a data publication");
+          if (latest.collectedAt < web.collectedAt) throw Error("Older data publication");
+          return await fetchReport(dataRoot, "data/integrity-report.json", latest, "live");
+        } catch {
+          return fetchReport(webRoot, "integrity/report.json", web, "mirror");
+        }
+      }
+      function save(blob, filename) {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      // A downloaded HTML file has no external dependencies. Embed the original
+      // response bytes so it can run exactly the same checksum validation over file://.
+      function saveOffline() {
+        const doc = document.documentElement.cloneNode(true);
+        for (const id of ["report", "nav", "foot"]) doc.querySelector("#" + id).replaceChildren();
+        const snapshot = doc.querySelector("#snapshot");
+        const bytes = new Uint8Array(loaded.bytes);
+        const parts = [];
+        for (let i = 0; i < bytes.length; i += 24576)
+          parts.push(btoa(String.fromCharCode(...bytes.subarray(i, i + 24576))));
+        snapshot.textContent = parts.join("");
+        snapshot.dataset.sha256 = loaded.hash;
+        snapshot.dataset.papers = loaded.data.counts.paper.retained;
+        doc.querySelector("#home").href = "https://yazhouzhu19.github.io/research-monitor/";
+        save(
+          new Blob(["<!doctype html>\n", doc.outerHTML], { type: "text/html;charset=utf-8" }),
+          "Imaging-Folio-integrity-" + loaded.data.checked + ".html",
+        );
+      }
+      let loaded;
+      const filter = { state: "all", kind: "", family: "", query: "", page: 0 };
+      const pageSize = 15;
+      function summary(d) {
+        const total = (key) => d.counts.paper[key] + d.counts.github[key];
+        const removed = (reason) =>
+          n(d.records.filter((r) => r.state === "removed" && r.reason === reason).length);
+        const replication = Number.isSafeInteger(d.artifacts) && Number.isSafeInteger(d.independent);
+        return `<dl class="metrics">${["scanned", "retained", "removed", "review"]
+          .map(
+            (key) =>
+              `<div class="metric ${key}"><dt>${states.includes(key) ? `<a data-state="${key}" href="#records">${label(key)} ↓</a>` : label(key)}</dt><dd>${n(total(key))}</dd><dd><small>${kinds.map((k) => `<span>${label(k)} ${n(d.counts[k][key])}</span>`).join("")}</small></dd></div>`,
+          )
+          .join("")}</dl>
+    <dl class="results">
+      <div><dt>${t("移除原因", "Reasons for removal")}</dt>
+        <dd>${t("原文撤稿", "Retractions")} ${removed("retracted")}</dd>
+        <dd>${t("重复撤回", "Duplicates")} ${removed("withdrawn-duplicate")}</dd>
+        <dd>${t("高风险", "High risk")} ${removed("high-risk")}</dd>
+      </div>
+      ${
+        replication
+          ? `<div><dt>${t("实验结果核查", "Experiment checks")}</dt>
+        <dd>${t("结果文件复算", "Artifact checks")} ${n(d.artifacts)}</dd>
+        <dd>${t("独立运行对照", "Independent run comparisons")} ${n(d.independent)}</dd>
+      </div>`
+          : ""
+      }
+    </dl>
+    <p class="tip">${t(`保留与移除合计 ${n(total("before"))} 条，待复核记录仍在库中。逐条筛查后，深度核查受可用材料和处理队列限制。结果复算不能替代独立复现。`, `Retained and removed records total ${n(total("before"))}. Review items remain in the library. In-depth checks depend on available material and queue progress. Recalculation alone cannot establish replication.`)}</p>`;
+      }
+      function coverageRows(d) {
+        const columns = ["total", ...coverage];
+        return `<section id="coverage">
+    <div class="heading"><h2><span class="num">01</span>${t("核查覆盖范围", "Coverage by check")}</h2>
+    <div class="legend">${coverage.map((k) => `<span><i class="key ${k}"></i>${label(k)}</span>`).join("")}</div></div>
+    <table><thead><tr><th scope="col">${t("核查项目", "Check")}</th><th scope="col">${t("核查率", "Coverage")}</th>${columns.map((k) => `<th scope="col">${label(k)}</th>`).join("")}</tr></thead>
+    ${kinds
+      .map((kind) => {
+        const checks = d.checks.filter((c) => c.kind === kind);
+        if (!checks.length) return "";
+        return `<tbody><tr class="group"><th colspan="7" class="kind" scope="rowgroup">${label(kind)}</th></tr>${checks
+          .map((c) => {
+            const title = t(c.labelZh, c.labelEn);
+            const note = t(c.noteZh, c.noteEn);
+            const pct = (v) => (c.total ? (v / c.total) * 100 : 0);
+            const rate = c.total
+              ? c.checked > 0 && pct(c.checked) < 0.1
+                ? "&lt;0.1%"
+                : c.checked < c.total && pct(c.checked) > 99.9
+                  ? "&gt;99.9%"
+                  : pct(c.checked).toFixed(1).replace(/\.0$/, "") + "%"
+              : "—";
+            return `<tr><th scope="row">${title ? esc(title) : label(c.id)}
+        ${Number.isSafeInteger(c.units) ? `<span class="note">${Object.hasOwn(units, c.id) ? t(...units[c.id]) : t("核查单元", "Units checked")} ${n(c.units)}</span>` : ""}
+        ${note ? `<span class="note">${esc(note)}</span>` : ""}</th>
+        <td class="progress"><div class="coverage"><div class="bar" aria-hidden="true">${coverage.map((k) => `<i class="${k}" style="width:${pct(c[k])}%"></i>`).join("")}</div><b>${rate}</b></div></td>
+        ${columns.map((k) => `<td data-label="${label(k)}">${n(c[k])}</td>`).join("")}</tr>`;
+          })
+          .join("")}</tbody>`;
+      })
+      .join("")}</table>
+    ${!d.checks.length ? `<p class="empty">${t("本期未发布分项覆盖数据。", "Coverage details are unavailable for this edition.")}</p>` : ""}
+    <p class="legend-note">${t("核查率按已核查记录占适用记录的比例计算。材料不足表示缺少可验证的材料，核查失败表示尝试后未取得结果，未核查表示尚未执行。三者都不能当作通过或造假的证据。", "Coverage is the share of eligible records checked. Insufficient evidence, unsuccessful attempts and pending checks are separate outcomes. None establishes validity or misconduct.")}</p>
+  </section>`;
+      }
+
+      function method(d) {
+        const policy =
+          "https://github.com/yazhouzhu19/imaging-folio-data/blob/main/tools/research-monitor/docs/integrity-policy.md";
+        const entries = [
+          [
+            t("哪些记录会被移除？", "What leads to removal?"),
+            t(
+              `按原文标识核实的撤稿或重复发表撤回可直接移除。另一路径要求至少两类独立强证据，合计达到 ${n(d.threshold)} 分。每类只计最高分，合计上限 100 分。记录只从本系统的活动库移除，相关项目须根据自身证据单独判断。`,
+              `Confirmed retractions and withdrawn duplicates are removed by original identifier. Other removals require strong evidence from two or more independent categories and at least ${n(d.threshold)} points. Only the highest score per category counts, capped at 100 in total. Removal applies to this active catalog. Each project requires its own evidence.`,
+            ),
+          ],
+          [
+            t("如何区分撤稿、通知和更正？", "Retractions, notices and corrections"),
+            t(
+              "通过原文 DOI 或 PMID 与撤稿记录精确匹配，结合 PubMed 的原文出版类型核对。撤稿通知、更正、相似标题或仅引用了撤稿论文的文献不会因此被移除。撤稿原因可能是重复发表等，不能据此推断作者动机。",
+              "The original DOI or PMID is matched to retraction records and checked against PubMed publication types where available. A notice, correction, similar title or citation of a retracted article does not trigger removal. Retractions can have many causes, including duplicate publication.",
+            ),
+          ],
+          [
+            t("图片与引文如何核查？", "Image duplication and citation identity"),
+            t(
+              "图版查重对可获取的图像进行比对。局部相似或跨研究复用需要结合图注和数据来源判断。至少两组独立整图重复才构成强证据。引文核验比对标识与题名等信息，至少两条独立引文的 DOI 明确指向其他作品且二次检索支持替代文献，才视为强冲突。仅检索不到引文不计分。",
+              "Only accessible figures can be compared. Similar areas and cross-study reuse require captions and provenance to interpret. At least two independent groups of repeated whole images are necessary for strong evidence. Strong citation conflicts require at least two distinct DOIs pointing to different works and corroborating searches for the intended works. An unresolved reference scores zero.",
+            ),
+          ],
+          [
+            t("实验复算能证明结果可复现吗？", "What can recalculation establish?"),
+            t(
+              "复算只验证材料中可提取的指标和计数。明确标注的比例与计数在排除舍入误差及口径差异后仍相差至少 5 个百分点，且分母至少为 20，才计为强矛盾。要确认独立复现，还需相同协议、数据划分和阈值的独立运行结果。系统不会自动执行外部项目代码。",
+              "Recalculation tests extractable measures and counts. A strong contradiction requires an unambiguous discrepancy of at least five percentage points after rounding, with a denominator of at least 20. Independent replication requires results from a separate run with matching protocols, splits and thresholds. External code is not run automatically.",
+            ),
+          ],
+          [
+            t("如何解读分数和待复核记录？", "How should I interpret the scores?"),
+            t(
+              "规则分数用于确定筛查顺序，未经标注样本校准，不能换算为造假概率。没有公开代码、无法获取患者数据等情况本身不计分。待复核与相关记录只提供需要核对的线索，不能作为学术不端的认定。",
+              "Scores prioritize review. They are uncalibrated and cannot be interpreted as probabilities of fraud. Unavailable code or restricted patient data alone adds no points. Review and context records are leads for further examination and establish no misconduct.",
+            ),
+          ],
+        ];
+        return `<section id="method"><div class="heading"><h2><span class="num">03</span>${t("方法与局限", "Methods and limitations")}</h2>
+    <span class="muted">${safeLink(policy, t("核查规则与来源", "Policy and sources"))}</span></div>
+    <div class="methods">${entries.map(([title, body], i) => `<details ${i === 0 ? "open" : ""}><summary><span class="method">${title}</span></summary><p>${body}</p></details>`).join("")}</div></section>`;
+      }
+      function evidenceList(d) {
+        const families = [...new Set(d.records.flatMap((r) => r.evidence.map((f) => f.family)))]
+          .filter(Boolean)
+          .sort();
+        const options = (keys) => keys.map((k) => `<option value="${esc(k)}">${label(k)}</option>`).join("");
+        return `<section id="records">
+    <div class="heading"><h2><span class="num">02</span>${t("处理记录与证据", "Decisions and evidence")}</h2>
+      <span class="muted">${t("仅列有处理或提示的记录。规则分数不代表造假概率。", "Only flagged records are listed. Scores are not probabilities of fraud.")}</span></div>
+    <div class="tabs" id="tabs" role="group" aria-label="${t("处理状态", "Decision")}"></div>
+    <div class="filter">
+      <input type="search" id="search" aria-label="${t("搜索处理记录", "Search decisions")}" placeholder="${t("搜索论文标题、项目名、DOI、PMID 或证据", "Search title, project, DOI, PMID or evidence")}">
+      <select id="kind" aria-label="${t("记录类型", "Record type")}"><option value="">${t("论文及项目", "All records")}</option>${options(kinds)}</select>
+      <select id="family" aria-label="${t("证据类型", "Evidence type")}"><option value="">${t("全部证据", "All evidence")}</option>${options(families)}</select>
+      <button id="clear">${t("重置", "Reset")}</button>
+    </div>
+    <div id="items"></div>
+    <div class="pager"><span class="muted" id="range" role="status"></span><div class="flex">
+      <button id="prev">← ${t("上一页", "Previous")}</button>
+      <button id="next">${t("下一页", "Next")} →</button>
+    </div></div></section>`;
+      }
+      function item(r) {
+        const title = r.title || r.doi || r.id;
+        const sources = [
+          safeLink(r.url, t("原始页面", "Original page")),
+          r.doi
+            ? safeLink(
+                "https://doi.org/" + encodeURI(r.doi).replace(/#/g, "%23").replace(/\?/g, "%3F"),
+                "DOI",
+              )
+            : "",
+          r.pmid
+            ? safeLink("https://pubmed.ncbi.nlm.nih.gov/" + encodeURIComponent(r.pmid) + "/", "PubMed")
+            : "",
+        ].join("");
+        const meta = [
+          label(r.kind),
+          r.reason && r.reason !== r.state ? label(r.reason) : "",
+          r.doi && r.doi !== title ? esc(r.doi) : "",
+          r.pmid ? "PMID " + esc(r.pmid) : "",
+          r.score > 0 ? t("规则分 ", "Score ") + n(r.score) : "",
+          esc(r.date),
+        ];
+        return `<details><summary class="summary">
+    <span class="status ${r.state}">${label(r.state)}</span><span><span class="item-title">${esc(title)}</span>
+    <span class="meta">${meta
+      .filter(Boolean)
+      .map((v) => `<span>${v}</span>`)
+      .join("")}</span></span>
+    </summary>
+    <div class="evidence">${r.evidence
+      .map(
+        (
+          f,
+        ) => `<div class="flag"><b>${label(f.family)}${f.points > 0 ? " · " + n(f.points) + t(" 分", " points") : ""}</b>
+    <p>${esc(t(f.detailZh || f.detail, f.detail || f.detailZh))} ${safeLink(f.url, t("证据来源", "Source"))}</p></div>`,
+      )
+      .join("")}
+    ${sources ? `<div class="links">${sources}</div>` : ""}
+    <div class="meta">ID · ${esc(r.id)}</div>
+    </div></details>`;
+      }
+      function renderItems() {
+        const words = filter.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const rows = loaded.data.records.filter((r) => {
+          if (filter.kind && filter.kind !== r.kind) return false;
+          if (filter.family && !r.evidence.some((f) => f.family === filter.family)) return false;
+          if (!words.length) return true;
+          const text = [
+            r.title,
+            r.doi && "https://doi.org/" + r.doi,
+            r.pmid && "PMID:" + r.pmid,
+            r.id,
+            r.url,
+            r.reason,
+            label(r.reason),
+            ...r.evidence.flatMap((f) => [f.detailZh, f.detail, f.family, label(f.family), f.url]),
+          ]
+            .join(" ")
+            .toLowerCase();
+          return words.every((w) => text.includes(w));
+        });
+        const counts = { all: rows.length, removed: 0, review: 0, context: 0 };
+        for (const r of rows) counts[r.state]++;
+        for (const b of el("tabs").querySelectorAll("button")) {
+          b.setAttribute("aria-pressed", String(b.dataset.state === filter.state));
+          b.querySelector("small").textContent = n(counts[b.dataset.state]);
+        }
+        const list = filter.state === "all" ? rows : rows.filter((r) => r.state === filter.state);
+        const start = filter.page * pageSize;
+        const stop = Math.min(start + pageSize, list.length);
+        el("items").innerHTML = list.length
+          ? list.slice(start, stop).map(item).join("")
+          : `<p class="empty">${t("没有符合条件的处理记录。", "No decisions match these filters.")}</p>`;
+        el("range").textContent = list.length
+          ? `${n(start + 1)}–${n(stop)} / ${n(list.length)}`
+          : t("0 条记录", "0 records");
+        el("prev").disabled = !start;
+        el("next").disabled = stop >= list.length;
+        el("prev").parentElement.hidden = list.length <= pageSize;
+      }
+      function bindList() {
+        function update(key, value) {
+          filter[key] = value;
+          filter.page = 0;
+          renderItems();
+        }
+        el("tabs").innerHTML = ["all", ...states]
+          .map((s) => `<button data-state="${s}">${label(s)}<small></small></button>`)
+          .join("");
+        for (const button of el("tabs").querySelectorAll("button"))
+          button.onclick = () => update("state", button.dataset.state);
+        el("search").value = filter.query;
+        el("search").oninput = (e) => update("query", e.target.value);
+        for (const key of ["kind", "family"]) {
+          el(key).value = filter[key];
+          el(key).onchange = (e) => update(key, e.target.value);
+        }
+        function reset(state) {
+          filter.kind = filter.family = filter.query = "";
+          for (const id of ["search", "kind", "family"]) el(id).value = "";
+          update("state", state);
+        }
+        el("clear").onclick = () => reset("all");
+        for (const link of document.querySelectorAll(".metric a[data-state]"))
+          link.onclick = () => reset(link.dataset.state);
+        for (const [id, delta] of [
+          ["prev", -1],
+          ["next", 1],
+        ]) {
+          el(id).onclick = () => {
+            filter.page += delta;
+            renderItems();
+            el("records").scrollIntoView();
+          };
+        }
+        renderItems();
+      }
+      function render() {
+        const { source, data: d } = loaded;
+        document.documentElement.lang = t("zh-CN", "en");
+        document.title = t("核查报告", "Integrity report") + " · Imaging Folio";
+        el("nav").innerHTML = `<a href="#coverage">${t("覆盖范围", "Coverage")}</a>
+    <a href="#records">${t("处理记录", "Decisions")}</a>
+    <a href="#method">${t("核查方法", "Methods")}</a>
+    <button id="lang" lang="${t("en", "zh-CN")}">${t("English", "中文")}</button>`;
+        el("lang").onclick = () => {
+          en = !en;
+          render();
+          el("lang").focus({ preventScroll: true });
+        };
+        const status =
+          source === "live"
+            ? ""
+            : `<p class="notice" role="status">${
+                source === "mirror"
+                  ? t(
+                      "无法核验数据站的最新报告。正在显示随本站发布、已核验的备用版本。",
+                      "The latest data publication could not be verified. Showing the verified copy bundled with this website.",
+                    )
+                  : t(
+                      "当前为已下载的离线报告，内容不会自动更新。",
+                      "This downloaded report is an offline copy and does not update automatically.",
+                    )
+              }</p>`;
+        el("report").innerHTML = `<div class="title"><div>
+    <div class="eyebrow">${t("核查日期", "Checked")} · ${esc(d.checked)}</div>
+    <h1>${t("论文与项目核查报告", "Research integrity report")}</h1></div>
+    <div class="tools">${source !== "offline" ? `<button id="offline">${t("保存离线报告", "Save offline report")}</button>` : ""}
+      <button id="json">${t("下载 JSON", "Download JSON")} ↓</button>
+    </div></div>${status}${summary(d)}${coverageRows(d)}${evidenceList(d)}${method(d)}`;
+        if (el("offline")) el("offline").onclick = saveOffline;
+        el("json").onclick = () =>
+          save(
+            new Blob([loaded.bytes], { type: "application/json" }),
+            "integrity-report-" + d.checked + ".json",
+          );
+        bindList();
+        el("report").setAttribute("aria-busy", "false");
+        el("foot").innerHTML = `<a href="${esc(el("home").href)}">← Imaging Folio</a>
+    <span class="stamp" title="${loaded.hash}">SHA-256 · ${loaded.hash.slice(0, 16)}…</span>
+    <a href="#home">${t("返回顶部", "Back to top")} ↑</a>`;
+      }
+      async function start() {
+        el("report").setAttribute("aria-busy", "true");
+        el("report").innerHTML = `<p class="empty">${t("正在核验报告…", "Verifying report…")}</p>`;
+        try {
+          loaded = await load();
+          render();
+          const target = location.hash.slice(1);
+          if (["coverage", "records", "method"].includes(target)) el(target).scrollIntoView();
+        } catch (error) {
+          console.warn("Integrity report unavailable", error);
+          el("report").setAttribute("aria-busy", "false");
+          el("report").innerHTML =
+            `<div class="title"><h1>${t("核查报告暂不可用", "Report unavailable")}</h1></div>
+      <p class="warning" role="alert">${t("未能获取或核验报告。暂时无法确认本期处理数量。", "A verified report could not be loaded. Decision counts are unavailable.")}</p>
+      <button id="retry">${t("重新加载", "Retry")}</button>`;
+          el("retry").onclick = start;
+        }
+      }
+      start();
+    </script>
+  </body>
+</html>

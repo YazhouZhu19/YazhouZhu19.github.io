@@ -70,7 +70,7 @@ export async function installWebRelease(output: string, source: Source) {
   const deployment = json(await read("deployment.json", null, 8192));
   assert.equal(deployment.schemaVersion, 2);
   assert.ok(deployment.sourceRevision && deployment.role !== "web", "Expected a data publication");
-  const [editionBytes, manifestBytes, packed, legacy, atlas] = await Promise.all([
+  const [editionBytes, manifestBytes, packed, legacy, atlas, integrity] = await Promise.all([
     read("data/folio-edition.json", deployment.folioEditionSha256, 512 * 1024),
     read("data/analysis-manifest-v2.json", deployment.analysisManifestV2Sha256, 8192),
     read("data/analysis-summary-v2.json", deployment.analysisSnapshotV2Sha256, 2 * 1024 ** 2),
@@ -78,8 +78,17 @@ export async function installWebRelease(output: string, source: Source) {
     deployment.atlasSha256 === undefined
       ? undefined
       : read("data/atlas-index.json", deployment.atlasSha256, atlasLimit),
+    deployment.integrityReportSha256 === undefined
+      ? undefined
+      : read("data/integrity-report.json", deployment.integrityReportSha256),
   ]);
   const edition = json(editionBytes);
+  if (edition.integrityReportSha256 !== undefined)
+    assert.equal(
+      edition.integrityReportSha256,
+      deployment.integrityReportSha256,
+      "Mismatched integrity report digest",
+    );
   const manifest = parseAnalysisManifestV2(json(manifestBytes));
   const snapshot = parseAnalysisTransport(json(packed));
   const { states: _states, ...signals } = snapshot.sources.signals;
@@ -120,6 +129,47 @@ export async function installWebRelease(output: string, source: Source) {
   if (atlas) {
     verifyAtlas(atlas, edition, deployment.folioEditionSha256);
     files.set("data/atlas-index.json", atlas);
+  }
+  // Preserve a verified copy for when the newer data deployment is unreachable.
+  if (integrity) {
+    const report = json(integrity);
+    assert.equal(report.schemaVersion, 1);
+    assert.ok(
+      report.counts?.paper &&
+        report.counts?.github &&
+        Array.isArray(report.checks) &&
+        Array.isArray(report.records),
+      "Invalid integrity report",
+    );
+    assert.equal(
+      report.counts.paper.retained,
+      deployment.paperCount,
+      "Integrity report paper count mismatch",
+    );
+    assert.equal(report.collectedAt, deployment.collectedAt, "Integrity report collection mismatch");
+    for (const kind of ["paper", "github"]) {
+      const { before, retained, removed } = report.counts[kind];
+      assert.equal(before, retained + removed, "Integrity report total mismatch");
+      for (const state of ["removed", "review"]) {
+        const decisions = report.records.filter(
+          (r: { kind: string; state: string }) => r.kind === kind && r.state === state,
+        );
+        assert.equal(
+          decisions.length,
+          report.counts[kind][state],
+          "Integrity report decision count mismatch",
+        );
+      }
+    }
+    for (const check of report.checks) {
+      const coverage = [check.checked, check.missing, check.failed, check.pending];
+      assert.ok(
+        coverage.every((value) => Number.isSafeInteger(value) && value >= 0) &&
+          coverage.reduce((sum, n) => sum + n, 0) === check.total,
+        "Invalid integrity coverage",
+      );
+    }
+    files.set("integrity/report.json", integrity);
   }
   files.set(
     "atlas-data/index.json",
@@ -164,6 +214,7 @@ export async function installWebRelease(output: string, source: Source) {
   };
   await mkdir(join(output, "data", "folio-abstracts"), { recursive: true });
   await mkdir(join(output, "atlas-data"), { recursive: true });
+  if (integrity) await mkdir(join(output, "integrity"), { recursive: true });
   // Use the same fallback URLs under vite preview and the assembled Pages site.
   await mkdir(join(output, "folio-cache", "folio-abstracts"), { recursive: true });
   for (const [path, bytes] of [...files]) {

@@ -1,4 +1,72 @@
-# 信息筛选首版
+# 论文核查与信息筛选
+
+## 2026 年 12 月 23 日 · 入库前自动删除
+
+**当前版本**在采集后比对 Crossref Retraction Watch 和 PubMed 原文类型，删除确认撤稿、重复撤回，以及同时满足两类强证据和 80 分阈值的记录。先更新活动源档案，再生成搜索目录、排名、分析和地图。已删记录不会因重置界面筛选而恢复。个人笔记保持独立。
+
+[独立核查报告](https://yazhouzhu19.github.io/research-monitor/integrity/)展示论文与项目的筛查总量、处理结果、逐项核查率和可检索证据。全库先筛查，图版、引文与实验复算的深度核查仍受材料可用性和处理队列限制。材料不足、核查失败和未核查单独统计。页面先核验数据站最新报告，失败时提示并展示网站随附版本。可下载带完整数据的离线 HTML 或 JSON。
+
+在 Papers → Integrity checks 可按 Figures screened、References checked、Result checks 查看图版、引文或实验复算记录。Open Source → How checks work 提供项目复核清单。高级工作区的 Information screening 会对照可用的图版、引文和实验结果证据。历史截止日不能恢复已删除的记录，早于核查日的比对不会引用未来证据。
+
+首页只带少量项目提示。高级工作区在运行比对时，按本期目录指定的 SHA-256 核验完整报告，再读取逐条核查证据。摘要线索在本地重新计算一次。报告超时、校验失败或版本不符时，仍可用已核验的出版索引比对并显示缺失提示。旧版目录未指定报告时，沿用该版自带的核查数据。
+
+| 证据 | 检查与规则 |
+|---|---|
+| 出版记录 | [NLM 区分原文和通知](https://www.nlm.nih.gov/bsd/policy/errata.html)。更正、疑似冲突、相关版本和提及该论文的项目不会被连带删除 |
+| 图版 | [SILA](https://pmc.ncbi.nlm.nih.gov/articles/PMC9622827/) 启发的整图指纹和局部 SIFT 匹配，再用 RANSAC 配准并复核像素。同一工作至少两组独立整图高度重复计 35 分，局部或跨篇相似只计 10 分 |
+| 引文 | 借鉴 [RefChecker](https://arxiv.org/abs/2607.00738)，核对题名、作者、年份、DOI 与版本关系。两条互不重复的显式强冲突且两处检索支持相同替代文献计 45 分。普通不符计 15 分。未检出计 0 分 |
+| 实验 | 参考 [FabScore](https://research.google/pubs/fabscore-fine-grained-evaluation-of-fabrications-in-automated-ai-research-2/) 逐项核验结果。明确比例与计数在扣除舍入后仍差至少 5 个百分点且分母至少 20、口径一致计 45 分。一般差异计 15 分。相符的单项不给其他指标背书 |
+
+每组只计算最高分。没有实证校准的概率解释。缺失摘要、图版、参考文献、独立运行数据均不扣分。图像级划分或一条异常区间仍需人工核对。
+
+以下为启用全库深度核查队列前的历史结果，使用 2026 年 12 月 16 日的档案，12 月 23 日核查。最新覆盖范围与数量见独立核查报告。PubMed XML 原文类型和 DOI 核验补充了前一轮未发现的两条记录。已移除[眼科原文](https://pubmed.ncbi.nlm.nih.gov/41992028/)、[支具综述](https://pubmed.ncbi.nlm.nih.gov/42985272/)和[重复撤回的 CT 论文](https://pubmed.ncbi.nlm.nih.gov/42085489/)。完整档案 17,586 篇，核心库 8,353 篇。135,467 个项目中，1,233 个有 README 摘录，14 个可提取引文。本次图版覆盖 11 篇 22 张，引文覆盖 14 篇论文与 14 个项目的 67 条记录，执行了 65 项算术检查和 2 项结果表复算，独立运行记录为 0。无额外论文或项目达到高风险删除条件。
+
+## 历史记录 · 第一轮仅标记的版本
+
+以下内容记录启用自动删除之前的行为与计数。
+
+**默认论文库**在 Papers → Integrity checks 选择复核队列、出版通告、撤稿原文、分组说明、数值或患者划分等条件。计数针对当前搜索、方向、部位、来源与日期的交集。每次只展示一条代表版本，分组内的其他版本不自动继承出版状态。选择 Exclude retracted 只排除有原文标识匹配的撤稿。Hide flagged records 同时隐藏待复核、出版通告和题名状态标记，仍保留信息不足项及正文已说明分组的记录。Reset 可复原。
+
+**高级工作区**从 Full archive and filters 进入。需要查阅核心库以外的记录时先选择 All records。在 Information screening → Run comparison 后，按新增的 Integrity checks 条件筛选，可以与历史、来源、早期工作和研究逻辑组合。展开 Show comparison evidence and references 可读取原句和来源。正式界面沿用英文，中文测试界面对应“信息筛选 → 开始比对 → 论文核查”。默认保留所有记录。筛选不改动收藏、宏观趋势、研究方向统计和原始论文。两处都不按写作风格、作者属性、是否开源或被引用次数判断真伪。
+
+| 核查类别 | 触发条件与处理 |
+|---|---|
+| 已撤稿 | 原文 DOI 或 PMID 精确匹配撤稿记录，另一标识没有冲突，且没有同日或更晚的恢复发表。请读通知确认撤稿原因。 |
+| 通告或状态标记 | 更正、勘误、撤回标签、撤稿通告等记录。通知本身不能算作被撤原文。更正和恢复发表也不单独触发撤稿。 |
+| 需人工复核 | 关注声明、标识冲突、同日状态冲突、明确超界的指标、相邻置信区间疑点或图像划分线索。 |
+| 正文已说明分组 | 公开正文回答了特定的分组问题，记录附原句、核查日和出处。仅限 DOI、规则、摘句及截止日均匹配。其他新疑点仍会触发复核。 |
+| 未触发核查规则 | 当前可用文本中未命中规则。每条依据另标明出版索引、缺少原文标识等限制。 |
+| 信息不足或未检查 | 无可读摘要且没有其他线索，记录不可用或晚于截止日。旧版目录没有核查字段时提示未检查。 |
+
+### 如何复核
+
+1. 按原文标识对照 [Crossref / Retraction Watch](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) 的 OriginalPaperDOI 和 OriginalPaperPubMedID。忽略摘要引用、相似标题、通告标识与预印本的期刊关联 DOI。出版索引按日更新，更正及关注声明覆盖有限。新收录论文可能要到下次刷新才纳入。索引不可用、耗时超过 4 秒或晚于截止日时，仍可比对本地记录，界面提示覆盖限制。
+2. 对 AUC、Dice、特异度等检查明确超界值及紧邻区间，考虑显示精度，跳过部分提升量、不同量纲、科学计数和无单位的百分制歧义。点估计与区间不符也可能来自估计方法或排版。引用前对照原始表格及最新版。
+3. 参照 [CLAIM 第 20 项](https://github.com/RSNA/CLAIM/blob/main/claim_full.md)，遇到图像或切片级训练与评估划分，核对一名患者有多少张图、同一患者能否出现在多个集合。单独出现“泄漏”一词不会触发。检查结果保留明确披露的限制。未独立审计病例标识或分组文件。
+
+### 本次试跑
+
+论文档案采集于 2026-12-16 UTC，核查于 2026-12-23 UTC。完整档案 17,589 条，14,953 条具备本规则可用的原文 DOI 或 PMID。匹配到 1 条[正式撤稿通告](https://pubmed.ncbi.nlm.nih.gov/41992028/)，对应原文不在核心库。不能把命中数解释成撤稿率，也不能据此评价个人。
+
+核心库 8,354 篇，6,181 篇有可用的原文标识，8,128 篇有摘要。15 条为通告或题名状态标记。4 篇出现分组线索，其中 3 篇能从正文获得说明，见[胃镜研究的方法](https://link.springer.com/article/10.1007/s00464-026-13561-3)、[跟骨影像研究第 3.2 节](https://www.mdpi.com/2075-4418/16/21/3682)和[超声研究图 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC13633769/)。余下两项需复核。
+
+- [脑肿瘤 MRI 预印本](https://doi.org/10.21203/rs.3.rs-11898804/v1)的库内摘要已说明按图像划分不能保证患者独立。跨患者泛化需要单独的验证证据。未获取全文。
+- [牙科影像摘要](https://pubmed.ncbi.nlm.nih.gov/42710159/)列出的特异度为 98.4%，95% 置信区间为 76.0%–82.4%。[正文结果](https://www.sciencedirect.com/science/article/pii/S0020653926004053)写为 98.1%–98.7%。摘要区间与敏感度区间相同，尚未确定差异原因。
+
+### 查假系统调研及边界
+
+- [Frontiers 的三工具对照](https://www.frontiersin.org/whats-new/paper-mills-benchmark)中，在至少一个工具标记的稿件里，约 5% 被三个工具同时标记。该比例反映重叠程度。系统按具体证据分流，未训练或校准“造假概率”。
+- [NeurIPS 2026 流程](https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-main-track-review-process/)让领域主席复核自动核引结果。[RefChecker 预印本](https://arxiv.org/abs/2607.00738)对无法解析的引用做进一步检索。当前档案缺完整参考文献表，不能仅凭 DOI 查不到就判断引用虚构。
+- [FabScore](https://research.google/pubs/fabscore-fine-grained-evaluation-of-fabrications-in-automated-ai-research-2/)逐一对照论文声称的数值和代码。[Blacklight](https://blacklight.science/posts/papers-report-rng-data/)检查公开源数据并排查正当模拟等解释。此次将其 500 个公开 DOI 与本地 DOI 做了一次交集比对，未匹配。该清单没有纳入自动判定。
+- [Wiley 接入 Imagetwin 的说明](https://newsroom.wiley.com/press-releases/press-release-details/2026/Wiley-Bolsters-Research-Integrity-Efforts-with-Imagetwins-Enhanced-Image-Screening/default.aspx)展示了图片检查的应用场景。本版未抓取图版、运行第三方研究代码或验证源数据。全文核查仅限上面有出处的个案。
+
+### 维护
+
+两个仓库中的 `lib/integrity.ts`、`lib/integrity-cues.ts`、`lib/information-screening.ts`、`scripts/folio-edition.ts` 和对应测试应同步。独立数据构建将出版索引和核查版本包含在已校验的 edition 中，仅在有提示或摘要不足时附加条目级核查信息。默认列表筛选不批量请求全文或摘要分片。高级工作区在 Worker 中独立计算，对原始摘要优先。生产更新先发布数据，再发布前端。旧版数据仍可浏览。
+
+---
+
+## 历史记录 · 信息筛选首版
 
 日期：2026-11-13。此功能在论文库现有主题筛选之后提供可解释的记录比对。它以论文为中心，将 GitHub 和资讯作为关联来源；不对所有新闻、仓库独立进行内容质量评级。
 

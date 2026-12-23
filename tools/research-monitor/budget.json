@@ -20,7 +20,8 @@
       "2026-11-17 history-first startup: move Sonner to a notification host requested only by the first notice, stop forcing optional Select into vendor-ui, and combine history with its analysis route. The analysis/history per-asset caps are summed, new naturally shared Radix/Floating chunks receive explicit measured caps, and main.js is tightened. Initial JS measured 516256 raw /170983 gzip (versus 574100/185677); the 345-byte native notification fallback keeps chunk failure from replacing the workspace. Reallocate 75776 raw /19456 gzip from initial JS to optional JS: combined JS ceilings remain exactly 13450240 raw /4745728 gzip. Combined CSS and all data ceilings stay unchanged. History/CSS hints precede normal-priority bootstrap; low-priority data was rejected after a real-network A/B regression. Builds never rewrite these limits.",
       "2026-11-17 security repair pins Vite 8.1.6, source-map-js 1.2.2 and Zod 4.6.6; npm audit reports zero vulnerabilities. Zod v4 retains existing validation/backup contracts but adds schema runtime bytes: initial JS 551716/183906 and optional JS 12870129/4565968 raw/gzip. The new schemas chunk and two schema-using workers receive measured 2% per-asset caps rounded to KiB. Reallocate startup headroom to optional JS: initial caps 576512/188416 and optional caps 12873728/4569600. Combined JS raw cap remains 13450240; combined gzip increases by 12288 bytes (0.26%). All CSS, startup-data, dataset, individual data-shard and publication caps remain unchanged; this is a reviewed security-library delta, not an automatic build adjustment.",
       "2026-12-17 Research Atlas adds a separate entry with 73/27 KiB JS and 21/6 KiB CSS allowances. Sync and map controls fit within the original 68/26 KiB JS increase to the optional totals. Its city index and map are separately bounded. The new Folio link, common module preload helper and shared Lucide icons have explicit per-file limits. Folio aggregate startup limits stay unchanged.",
-      "2026-12-17 Atlas gesture rendering and staged search indexing measure 77.9/28.9 kB raw/gzip. The separate Atlas asset fits 78/29 KiB. Startup, optional totals and data caps stay unchanged."
+      "2026-12-17 Atlas gesture rendering and staged search indexing measure 77.9/28.9 kB raw/gzip. The separate Atlas asset fits 78/29 KiB. Startup, optional totals and data caps stay unchanged.",
+      "2026-12-23 Integrity filters and evidence add bounded space to Folio and the optional screening UI and worker. Per-file limits are based on measured raw and compressed builds. Aggregate startup, dataset and optional resource limits stay unchanged."
     ]
   },
   "initialData": [
@@ -48,12 +49,12 @@
   "limits": {
     "assets": {
       "assets/information-screening.js": {
-        "rawBytes": 10240,
-        "gzipBytes": 5120
+        "rawBytes": 14336,
+        "gzipBytes": 6144
       },
       "assets/information-screening-worker.js": {
-        "rawBytes": 139264,
-        "gzipBytes": 47104
+        "rawBytes": 151552,
+        "gzipBytes": 52224
       },
       "assets/information-screening.css": {
         "rawBytes": 3072,
@@ -392,11 +393,11 @@
         "gzipBytes": 1024
       },
       "assets/folio.css": {
-        "rawBytes": 32768,
+        "rawBytes": 33792,
         "gzipBytes": 8192
       },
       "assets/folio.js": {
-        "rawBytes": 61440,
+        "rawBytes": 63488,
         "gzipBytes": 23552
       },
       "assets/git-branch.js": {

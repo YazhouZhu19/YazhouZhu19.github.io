@@ -5,6 +5,7 @@ import { useSignalsAccess } from "./signals-context";
 import type { Paper } from "@/lib/types";
 import type { ResearchSignal } from "@/lib/research-signals";
 import type { PaperScreening, ScreeningText } from "@/lib/information-screening";
+import { loadPublicationIndex } from "@/lib/publication-index";
 import "@/styles/information-screening.css";
 
 type Props = {
@@ -13,13 +14,14 @@ type Props = {
   signals: ResearchSignal[];
   onPaper: (paper: Paper) => void;
 };
-type Dimension = "history" | "crossSource" | "priorWork" | "logic";
-const dimensions: Dimension[] = ["history", "crossSource", "priorWork", "logic"];
+const dimensions = ["history", "crossSource", "priorWork", "logic", "integrity"] as const;
+type Dimension = (typeof dimensions)[number];
 const titles: Record<Dimension, ScreeningText> = {
   history: { zh: "历史记录", en: "Library history" },
   crossSource: { zh: "跨来源关联", en: "Cross-source links" },
   priorWork: { zh: "早期相关工作", en: "Earlier related work" },
   logic: { zh: "研究逻辑线索", en: "Research logic cues" },
+  integrity: { zh: "论文核查", en: "Integrity checks" },
 };
 const labels: Record<Dimension, Record<string, ScreeningText>> = {
   history: {
@@ -42,12 +44,21 @@ const labels: Record<Dimension, Record<string, ScreeningText>> = {
     insufficient: { zh: "摘要线索不足", en: "Insufficient abstract cues" },
     "cues-found": { zh: "已提取摘要线索", en: "Abstract cues extracted" },
   },
+  integrity: {
+    retracted: { zh: "已撤稿", en: "Retracted" },
+    notice: { zh: "出版通知或状态标记", en: "Publication notice or label" },
+    review: { zh: "需人工复核", en: "Needs review" },
+    context: { zh: "正文已说明分组", en: "Split clarified in paper" },
+    unflagged: { zh: "未触发核查规则", en: "No flags found" },
+    unknown: { zh: "信息不足或未检查", en: "Insufficient data or unchecked" },
+  },
 };
 const emptyFilters: Record<Dimension, string> = {
   history: "all",
   crossSource: "all",
   priorWork: "all",
   logic: "all",
+  integrity: "all",
 };
 
 export function InformationScreening(props: Props) {
@@ -58,6 +69,9 @@ export function InformationScreening(props: Props) {
   const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
   const [since, setSince] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [results, setResults] = useState<PaperScreening[] | null>(null);
+  const [cleaned, setCleaned] = useState(false);
+  const [missingReport, setMissingReport] = useState(false);
+  const [indexDate, setIndexDate] = useState<string>();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
@@ -94,9 +108,14 @@ export function InformationScreening(props: Props) {
   const visible = useMemo(
     () =>
       (results ?? []).filter((result) =>
-        dimensions.every(
-          (dimension) => filters[dimension] === "all" || result[dimension].state === filters[dimension],
-        ),
+        dimensions.every((dimension) => {
+          const filter = filters[dimension];
+          if (dimension === "integrity" && ["image", "reference", "repro"].includes(filter))
+            return result.integrity.findings.some((f) => f.id === filter);
+          if (dimension === "integrity" && filter === "exclude-retracted")
+            return result.integrity.state !== "retracted";
+          return filter === "all" || result[dimension].state === filter;
+        }),
       ),
     [results, filters],
   );
@@ -111,7 +130,7 @@ export function InformationScreening(props: Props) {
     }) &&
     since <= asOf &&
     asOf <= new Date().toISOString().slice(0, 10);
-  function run() {
+  async function run() {
     worker.current?.terminate();
     setResults(null);
     setError(false);
@@ -138,6 +157,14 @@ export function InformationScreening(props: Props) {
         current.terminate();
         worker.current = null;
       };
+      // Cancelling, changing inputs or unmounting retires this worker even while
+      // the optional publication index is still loading.
+      const latestIndex = await loadPublicationIndex(asOf);
+      const publicationIndex = latestIndex && latestIndex.checked <= asOf ? latestIndex : undefined;
+      if (worker.current !== current) return;
+      setIndexDate(publicationIndex?.checked);
+      setCleaned(Boolean(latestIndex?.screening));
+      setMissingReport(Boolean(latestIndex?.supplementUnavailable));
       current.postMessage({
         papers,
         candidateIds: candidates.map((p) => p.id),
@@ -145,6 +172,7 @@ export function InformationScreening(props: Props) {
         loaded,
         since,
         asOf,
+        publicationIndex,
       });
     } catch {
       worker.current?.terminate();
@@ -210,8 +238,8 @@ export function InformationScreening(props: Props) {
           )}
           <p className="screening-note">
             {ui(
-              `当前候选 ${candidates.length} 篇，参照库 ${papers.length} 条。早期工作按发表时间比较；历史截止日不会恢复旧版本内容。`,
-              `${candidates.length} candidate papers; ${papers.length} reference records. Earlier work is compared by publication date; a past cutoff does not reconstruct historical versions.`,
+              `候选 ${candidates.length} 篇，参照 ${papers.length} 条。按发表时间比较，不还原旧版本。`,
+              `${candidates.length} candidates and ${papers.length} reference records. Dates filter prior work without restoring older versions.`,
             )}
           </p>
           <div className="screening-sources">
@@ -235,37 +263,49 @@ export function InformationScreening(props: Props) {
           {sourcesError && (
             <p role="alert">
               {ui(
-                "部分来源载入失败。可重试载入；未完成的检查不会记为无关联。",
-                "Some sources could not load. Retry loading; incomplete checks are not reported as no association.",
+                "部分来源载入失败，关联尚未查完。请重试。",
+                "Some sources could not load. Retry to finish checking links.",
               )}
             </p>
           )}
           {error && (
             <p role="alert">
-              {ui(
-                "本次比对未完成，请重试；可缩小论文筛选范围后再次运行。",
-                "Comparison did not complete. Retry, or narrow the paper selection and run again.",
-              )}
+              {ui("比对失败，请重试或缩小范围。", "Comparison failed. Retry or select fewer papers.")}
             </p>
           )}
           <p role="status" aria-live="polite">
             {running
-              ? ui(
-                  "正在检查历史、来源、早期工作与摘要论证线索。",
-                  "Checking history, source links, earlier work and abstract reasoning cues.",
-                )
+              ? ui("正在比对记录与出版状态。", "Checking records and publication status.")
               : results
                 ? ui(
-                    `已检查 ${results.length} 篇，当前显示 ${visible.length} 篇。`,
-                    `${results.length} papers checked; ${visible.length} match the screening filters.`,
+                    `已检查 ${results.length} 篇，显示 ${visible.length} 篇。`,
+                    `${results.length} checked, ${visible.length} shown.`,
                   )
-                : ui(
-                    "调整论文条件、日期或载入新资料后，需要重新比对。",
-                    "Run again after changing paper filters, dates or loaded records.",
-                  )}
+                : ui("筛选、日期或资料变动后需重新比对。", "Rerun after changing filters, dates or sources.")}
           </p>
           {results && (
             <>
+              <p className="screening-note">
+                {missingReport &&
+                  ui(
+                    "未能核验本期深度核查证据，请重试。 ",
+                    "In-depth evidence could not be verified. Retry to load it. ",
+                  )}
+                {cleaned &&
+                  ui(
+                    "全库筛查已移除确认撤稿及高风险记录。深度核查受材料和队列限制。 ",
+                    "Library-wide screening removed retractions and high-risk records. Deeper checks depend on materials and queue progress. ",
+                  )}
+                {indexDate
+                  ? ui(
+                      `出版索引日期 ${indexDate}。请核对原文，筛查可能漏检。`,
+                      `Publication index dated ${indexDate}. Check the original. Screening can miss problems.`,
+                    )
+                  : ui(
+                      "出版状态索引暂不可用。仅查题名与摘要，可能漏检撤稿等变更。",
+                      "Publication index unavailable at this cutoff. Title and abstract checks can miss retractions and updates.",
+                    )}
+              </p>
               <div className="screening-controls screening-result-filters">
                 {dimensions.map((dimension) => (
                   <label key={dimension}>
@@ -278,11 +318,31 @@ export function InformationScreening(props: Props) {
                       }}
                     >
                       <option value="all">{ui("全部", "All")}</option>
-                      {Object.entries(labels[dimension]).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {t(label)} ({results.filter((result) => result[dimension].state === key).length})
+                      {dimension === "integrity" &&
+                        cleaned &&
+                        [
+                          ["image", ui("图版线索", "Figure findings")],
+                          ["reference", ui("引文线索", "Citation findings")],
+                          ["repro", ui("实验复算", "Result checks")],
+                        ].map(([id, name]) => (
+                          <option key={id} value={id}>
+                            {name} (
+                            {results.filter((r) => r.integrity.findings.some((f) => f.id === id)).length})
+                          </option>
+                        ))}
+                      {dimension === "integrity" && !cleaned && (
+                        <option value="exclude-retracted">
+                          {ui("排除已撤稿", "Exclude retracted")} (
+                          {results.filter((r) => r.integrity.state !== "retracted").length})
                         </option>
-                      ))}
+                      )}
+                      {Object.entries(labels[dimension])
+                        .filter(([k]) => !(cleaned && k === "retracted"))
+                        .map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {t(label)} ({results.filter((result) => result[dimension].state === key).length})
+                          </option>
+                        ))}
                     </select>
                   </label>
                 ))}
@@ -298,16 +358,13 @@ export function InformationScreening(props: Props) {
               </div>
               <p className="screening-note">
                 {ui(
-                  "结果按记录标识排列，不代表质量排名。以下筛选只影响比对结果，原始论文记录全部保留。",
-                  "Results are ordered by record identifier, not quality. These filters affect comparison results only; original records are retained.",
+                  "比对结果按标识排序。筛选不影响库内记录。",
+                  "Sorted by ID. Filters leave the library unchanged.",
                 )}
               </p>
               {!visible.length && (
                 <p>
-                  {ui(
-                    "没有匹配的比对结果。可重置比对筛选，或检查候选记录是否晚于截止日。",
-                    "No matching results. Reset screening filters, or check whether candidate records fall after the cutoff.",
-                  )}
+                  {ui("无匹配，尝试重置筛选或核对截止日。", "No matches. Reset filters or check the cutoff.")}
                 </p>
               )}
               {visible.slice(0, limit).map((result) => {
@@ -332,8 +389,8 @@ export function InformationScreening(props: Props) {
                       {dimensions.map((dimension) => (
                         <section className="screening-evidence" key={dimension}>
                           <h3>{t(titles[dimension])}</h3>
-                          {result[dimension].findings.map((item) => (
-                            <div key={item.id}>
+                          {result[dimension].findings.map((item, i) => (
+                            <div key={item.id + i}>
                               <p>
                                 <span className="screening-finding-kind">
                                   {item.status === "observed"
@@ -367,8 +424,8 @@ export function InformationScreening(props: Props) {
                           ))}
                           {dimension !== "logic" &&
                             result[dimension].references.map((ref) => (
-                              <p key={ref.id} className="screening-reference">
-                                {byId.has(ref.id) ? (
+                              <p key={ref.id + ref.basis.en} className="screening-reference">
+                                {dimension !== "integrity" && byId.has(ref.id) ? (
                                   <button onClick={() => props.onPaper(byId.get(ref.id)!)}>
                                     {ref.title}
                                   </button>

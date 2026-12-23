@@ -8,6 +8,9 @@ type Catalog = {
   news: FolioNews[];
 };
 type Edition = Catalog & {
+  publicationIndex?: unknown;
+  integrityVersion?: number;
+  integrityReportSha256?: string;
   asOf: string;
   windowStart: string;
   generatedAt: string;
@@ -61,6 +64,7 @@ export function createEdition(edition: Edition, base: string, digest: string, fa
     edition,
     digest,
     fallback,
+    reportUrl: fallback ? web + "integrity/report.json" : base + "integrity-report.json",
     // Keep this independent of the mutable preview rows used by the UI.
     // Republishing identical data only changes generatedAt.
     identity: JSON.stringify({ ...edition, generatedAt: undefined }),
