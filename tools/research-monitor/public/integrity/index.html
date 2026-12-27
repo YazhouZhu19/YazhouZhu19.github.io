@@ -1754,6 +1754,8 @@
             doc.querySelector("#" + directories[keys[i]].snapshot).textContent = encodeSnapshot(bytes);
           });
           doc.querySelector("#home").href = "https://yazhouzhu19.github.io/research-monitor/";
+          doc.querySelector("#home").dataset.screening =
+            "https://yazhouzhu19.github.io/research-monitor/screening/";
           save(
             new Blob(["<!doctype html>\n", doc.outerHTML], { type: "text/html;charset=utf-8" }),
             "Imaging-Folio-integrity-" + loaded.data.checked + ".html",
@@ -2983,12 +2985,17 @@
                       "This downloaded report is an offline copy and does not update automatically.",
                     )
               }</p>`;
+        const screening = (el("home").dataset.screening || "../screening/") + (en ? "" : "?lang=zh");
         el("report").innerHTML = `<div class="title"><div>
     <div class="eyebrow">${t("核查日期", "Checked")} · ${esc(d.checked)}</div>
     <h1>${t("论文与项目核查报告", "Research integrity report")}</h1></div>
     <div class="tools">${source !== "offline" ? `<button id="offline">${t("保存离线报告", "Save offline report")}</button>` : ""}
       <button id="json">${t("下载 JSON", "Download JSON")} ↓</button>
     </div></div><p class="warning" role="alert" id="save-error" hidden>${t("离线报告未保存。请重试以核验并保存全部证据。", "Could not verify the complete offline report. Retry to download the report and all linked evidence.")}</p>
+    <div class="tools" style="justify-content:flex-start;margin: 0 0 16px;gap:20px">
+      <a href="${screening}">${t("筛查总览", "Screening overview")} →</a>
+      <a href="${screening}#excluded">${t("剔除档案", "Excluded archive")} →</a>
+    </div>
     ${status}${summary(d)}${auditPanels(d)}${extended(d)}${deepOverview(d)}${evidenceList(d)}${coverageRows(d)}${method(d)}`;
         if (el("offline")) el("offline").onclick = saveOffline;
         el("json").onclick = () =>

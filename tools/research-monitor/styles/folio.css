@@ -2626,12 +2626,12 @@ summary {
 .integrityEntry {
   margin-right: auto;
 }
-@media (max-width: 1120px) {
+@media (max-width: 1280px) {
   .edition {
     display: none;
   }
 }
-@media (max-width: 979px) {
+@media (max-width: 1110px) {
   .siteNav {
     gap: 12px;
   }
@@ -2640,7 +2640,7 @@ summary {
     font-size: 12px;
   }
 }
-@media (max-width: 840px) {
+@media (max-width: 979px) {
   .siteNav {
     flex-wrap: wrap;
     gap: 0;
@@ -2649,10 +2649,57 @@ summary {
     width: 100%;
   }
   .siteNav a {
-    width: 50%;
+    flex: 1;
     padding: 8px 0;
     justify-content: center;
     border-left: 0;
     border-top: 1px solid var(--rule);
+  }
+}
+
+.desk {
+  display: flex;
+  gap: 12px 22px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  background: var(--green);
+  padding: 14px 18px;
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: var(--pine);
+}
+.desk a,
+.desk summary {
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.desk summary svg {
+  vertical-align: -2px;
+}
+.desk a:hover,
+.desk summary:hover {
+  text-decoration: underline;
+}
+.desk details {
+  margin-left: auto;
+}
+.desk details[open] {
+  flex-basis: 100%;
+}
+.desk p {
+  max-width: 72ch;
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 10px 0;
+}
+@media (max-width: 640px) {
+  .desk {
+    font-size: 13px;
+    gap: 12px;
+  }
+  .desk details {
+    margin: 0;
+    flex-basis: 100%;
   }
 }

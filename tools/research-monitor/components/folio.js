@@ -343,7 +343,7 @@ async function mount({ client, review: R, prior }) {
    .map(([id, t]) => `<button data-a="go:${id}" ${S.view === id ? 'aria-current="page"' : ""}>${t}</button>`)
    .join(
      "",
-   )}</div><a class="atlasEntry" href="${import.meta.env.BASE_URL}atlas/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.7" ry="10"/><path d="M2 12h20"/></svg>Research Atlas</a><a class="integrityEntry" href="${import.meta.env.BASE_URL}integrity/">Integrity report</a><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
+   )}</div><a class="atlasEntry" href="${import.meta.env.BASE_URL}atlas/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.7" ry="10"/><path d="M2 12h20"/></svg>Research Atlas</a><a class="screenEntry" href="${import.meta.env.BASE_URL}screening/">Screening</a><a class="integrityEntry" href="${import.meta.env.BASE_URL}integrity/">Integrity report</a><button data-a="sources" class="edition" aria-label="Edition of ${date}">${I("calendar", 15)} ${date}</button></nav>`;
     if (refresh) $("mast").prepend(refresh);
     $("foot").innerHTML =
       `<div class="line between wrap foot">${logo()}<span class="small mute">Medical image analysis · ${date} edition</span><div class="line">${workspace()}${btn("sources", "Data sources", "link")}${btn("rules", "Review criteria", "link")}</div></div>`;
@@ -1135,7 +1135,7 @@ async function mount({ client, review: R, prior }) {
                 ["11", "Need evidence"],
               ]),
       ) +
-      `<div class="analysisbar line between">${menu(
+      `${$("researchTools").innerHTML}<div class="analysisbar line between">${menu(
         "analysis",
         S.analysis,
         [
