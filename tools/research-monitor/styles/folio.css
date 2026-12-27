@@ -2660,46 +2660,32 @@ summary {
 .desk {
   display: flex;
   gap: 12px 22px;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   background: var(--green);
-  padding: 14px 18px;
-  margin: 0 0 20px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
   font-size: 14px;
-  color: var(--pine);
-}
-.desk a,
-.desk summary {
-  color: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
-.desk summary svg {
-  vertical-align: -2px;
-}
-.desk a:hover,
-.desk summary:hover {
-  text-decoration: underline;
-}
-.desk details {
+.desk .primary {
   margin-left: auto;
-}
-.desk details[open] {
-  flex-basis: 100%;
-}
-.desk p {
-  max-width: 72ch;
-  line-height: 1.6;
-  color: var(--ink);
-  margin: 10px 0;
+  font-size: 14px;
+  min-height: 44px;
 }
 @media (max-width: 640px) {
   .desk {
-    font-size: 13px;
+    justify-content: space-between;
     gap: 12px;
+    padding: 12px;
   }
-  .desk details {
+  .desk .primary {
     margin: 0;
     flex-basis: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .desk {
+    font-size: 13px;
   }
 }
