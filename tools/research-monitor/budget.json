@@ -11,7 +11,8 @@
       "Initial JS 571063 raw / 176919 gzip; initial CSS 263903 raw / 43892 gzip bytes.",
       "Limits allow 2% for code assets and 5% for naturally growing data, rounded up to 1 KiB; paper files retain the existing 4 MiB cap.",
       "These are temporary regression ceilings, not performance targets. Tighten after each optimization; never auto-update limits during builds.",
-      "assets/lib.js is the optional WebLLM runtime; assets/ai-worker.js is the optional AI worker. Neither is loaded by the default page.",
+      "Legacy inference asset entries are retained to validate historical measurements. Production builds reject inference bundles.",
+      "2026-12-29 Removing the model panels moves the deterministic trajectory rules into the lazy team view. It now measures 62113 raw and 24298 gzip bytes. The dedicated limit is 62 KiB raw and 25 KiB gzip. Aggregate limits are unchanged.",
       "2026-11-16 integrated rule analysis replaces the direction page. Initial measured optional UI 11285/5005 raw/gzip, worker 23887/10510, CSS 2294/738. Explicit feature caps 14336/6144, 28672/12288 and 3072/1024; existing startup and aggregate limits remain unchanged. No model runtime is needed by this view.",
       "2026-11-16 paper-code lexical retrieval adds lazy optional UI 6646/3087 raw/gzip, worker 18694/8303 and CSS 865/369 bytes. New caps are 8192/4096, 20480/9216 and 1024/512 respectively. Optional totals grow only by these new caps; all startup, dataset and existing per-asset limits stay unchanged. Niche status UI stays within its existing cap.",
       "2026-11-17 native Analysis integrates the approved 14-work history snapshot in a lazy optional panel (initial measurement 48370/13070 raw/gzip JS, 8570/1640 CSS). Caps 50176/14336 JS and 9216/2048 CSS. Parent view gains snapshot filters, native theme tokens and separated live/snapshot sections; caps become 18432/7680 JS and 9216/2048 CSS. Optional totals grow only by these explicit feature allowances; all startup, data, worker and other asset ceilings remain unchanged. The newly shared chevron-down icon has a 512/512 raw/gzip per-asset cap within the same aggregate allowances.",
@@ -109,8 +110,8 @@
         "gzipBytes": 6144
       },
       "assets/team-foresight.js": {
-        "rawBytes": 28672,
-        "gzipBytes": 11264
+        "rawBytes": 63488,
+        "gzipBytes": 25600
       },
       "assets/team-foresight.css": {
         "rawBytes": 14336,

@@ -31,7 +31,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "./locale-provider";
-import { AiModelSettings, AiResearchPanel } from "./ai-research-panel";
 import { findRelatedSignals } from "@/lib/signal-evidence";
 import { safeSignalUrl, type ResearchSignal } from "@/lib/research-signals";
 import { TeamsView } from "./monitor-views";
@@ -138,7 +137,6 @@ export function TeamForesight({
     [data.papers, selectedCandidate, selectedTeam],
   );
   const associated = useMemo(() => findRelatedSignals(scopedPapers, signals ?? []), [scopedPapers, signals]);
-  const associatedSignals = useMemo(() => associated.map((item) => item.signal), [associated]);
   const result = useMemo<ForesightResult | null>(
     () =>
       selectedTeam
@@ -432,7 +430,7 @@ export function TeamForesight({
                     >
                       {selectedCandidate?.id === author.id
                         ? t("正在查看", "Viewing")
-                        : t("查看研判", "View assessment")}
+                        : t("查看轨迹", "View trajectory")}
                     </Button>
                     <button
                       className="foresight-button"
@@ -566,7 +564,7 @@ export function TeamForesight({
                     >
                       {selectedSavedTeam?.id === team.id
                         ? t("正在查看", "Viewing")
-                        : t("查看研判", "View assessment")}
+                        : t("查看轨迹", "View trajectory")}
                     </Button>
                   </div>
                 </li>
@@ -620,8 +618,8 @@ export function TeamForesight({
             <p>
               {selectedCandidate
                 ? t(
-                    "本次研判仅使用当前方向下该作者候选的公开论文，未加入个人名单；姓名仍可能重名，作者目录不自动认定 PI 或真实团队身份。",
-                    "This assessment uses only this author candidate’s public papers in the selected direction and is not saved as a personal watchlist. Names may be ambiguous; the directory does not establish PI or team identity.",
+                    "这里仅展示该作者候选在当前方向的公开论文，不会自动保存到个人名单。同名作者可能混淆，请另行核实其身份和团队角色。",
+                    "This view covers public papers in the selected direction and leaves your watchlists unchanged. Authors can share a name. Verify their identity and team role separately.",
                   )
                 : t(
                     "按成员全名或 ORCID 匹配；同名可能混淆，机构和末位作者不自动认定为真实团队或 PI。",
@@ -639,17 +637,16 @@ export function TeamForesight({
               </p>
             )}
           </div>
-          <AiModelSettings />
           <div className="foresight-note">
             <p>
               {associated.length
                 ? t(
-                    `已找到 ${associated.length} 条与这些论文存在显式 URL／DOI／arXiv 关联的仓库或新闻，可勾选加入联合研判。关联表示引用关系，不确认该 PI 拥有仓库或参与发布。`,
-                    `${associated.length} repository/news records have explicit URL, DOI or arXiv links to these papers. Select them for joint analysis. A reference link does not establish PI ownership or involvement.`,
+                    `有 ${associated.length} 条仓库或新闻通过 URL、DOI 或 arXiv 编号关联到这些论文。仅凭引用关系无法确认该 PI 拥有仓库或参与发布。`,
+                    `Linked repository and news records: ${associated.length}. Matches use URLs, DOIs or arXiv IDs. A link alone cannot establish PI ownership or involvement.`,
                   )
                 : t(
-                    "暂未找到与这些论文有显式 URL／DOI／arXiv 关联的仓库或新闻。不会根据姓名、仓库 owner 或关键词推断团队身份；仍可使用论文研判。",
-                    "No repository/news records have explicit URL, DOI or arXiv links to these papers. Names, repository owners and topics do not establish team identity; paper analysis remains available.",
+                    "暂未找到通过 URL、DOI 或 arXiv 编号与这些论文关联的仓库或新闻。",
+                    "No repositories or news items link to these papers by URL, DOI or arXiv ID.",
                   )}
             </p>
             {!!associated.length && (
@@ -670,17 +667,8 @@ export function TeamForesight({
               </details>
             )}
           </div>
-          <AiResearchPanel
-            key={`${selectedTeam.id}:${selectedCandidate ? directoryTrack : "saved"}`}
-            papers={scopedPapers}
-            signals={associatedSignals}
-            mode="team"
-            subjectId={`${selectedTeam.id}:${selectedCandidate ? directoryTrack : "saved"}`}
-            onPaper={openPaper}
-            onDrill={onDrill}
-          />
-          <details className="team-relationships">
-            <summary>{t("查看原始论文轨迹与既有标签", "Inspect paper trajectory and existing tags")}</summary>
+          <details className="team-relationships" key={selectedTeam.id} open>
+            <summary>{t("发表趋势与研究标签", "Publication trends and research tags")}</summary>
             <section className="team-trajectory" aria-labelledby="team-trajectory-title">
               <div className="foresight-toolbar">
                 <h3 id="team-trajectory-title">{t("公开研究轨迹", "Public research trajectory")}</h3>
@@ -886,8 +874,8 @@ export function TeamForesight({
           <Users size={20} />
           <p>
             {t(
-              "在上方选择一位作者或一份名单，即可查看研究轨迹、方向研判与论文证据。",
-              "Choose an author or watchlist above to explore the research trajectory, assessments and paper evidence.",
+              "在上方选择一位作者或一份名单，查看近 180 天的论文、研究方向和关联项目。",
+              "Choose an author or watchlist to compare two 90-day publication windows and explore related projects.",
             )}
           </p>
         </section>
@@ -975,7 +963,7 @@ export function TeamForesight({
               disabled={!storageAvailable || !draftName.trim() || !draftMembers.trim() || saving}
               onClick={() => void createTeam()}
             >
-              {saving ? t("正在保存…", "Saving…") : t("保存并分析", "Save and assess")}
+              {saving ? t("正在保存…", "Saving…") : t("保存名单", "Save watchlist")}
             </Button>
           </DialogFooter>
         </DialogContent>

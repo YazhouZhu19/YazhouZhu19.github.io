@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { expandedQuery, retrieve, retrievalTokens } from "../lib/retrieval";
-import { prepareAiEvidence, selectAiEvidence, type AiSpec } from "../lib/ai-evidence";
+import { prepareAiEvidence, selectAiEvidence, type AiSpec } from "./helpers/evidence-fixtures";
 import type { Paper } from "../lib/types";
 const spec: AiSpec = {
   mode: "interest",

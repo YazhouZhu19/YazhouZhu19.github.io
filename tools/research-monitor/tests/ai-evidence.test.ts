@@ -6,7 +6,7 @@ import {
   prepareAiEvidence,
   type AiReport,
   type AiSpec,
-} from "../lib/ai-evidence";
+} from "./helpers/evidence-fixtures";
 import type { Paper } from "../lib/types";
 
 const now = new Date("2026-10-14T04:00:00Z");

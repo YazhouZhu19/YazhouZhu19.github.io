@@ -326,7 +326,7 @@ export async function measureBuild(root: string, config: BudgetConfig): Promise<
       "Initial JS/CSS follows static imports of both locale entries plus configured first-view dynamic entries and startup worker assets; shared resources are counted once.",
       "The initialData list mirrors current startup loading. Update it together with any loader change; all manifest-referenced shards are included.",
       "Unreferenced archive generations and v1 compatibility files are excluded from startup transfer, but remain published.",
-      "Optional resources include later views and click-to-run WebLLM/AI workers. Model weights fetched from external providers are not build resources.",
+      "Optional resources include later views and their rule-based data workers.",
       "The measured initial total covers JS, CSS and configured startup data, excluding HTML, images, HTTP headers and external requests; gzip is an estimate, not a browser network trace.",
       "Complete-paper totals allow bounded record growth plus additional provenance above the reviewed evidence density. Provenance growth never enlarges overview, code/CSS or per-file budgets.",
     ],

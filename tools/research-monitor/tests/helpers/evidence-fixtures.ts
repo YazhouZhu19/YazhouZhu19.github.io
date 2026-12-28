@@ -1,12 +1,13 @@
+// Historical deterministic test fixtures. Never imported by production code.
 import { z } from "zod";
-import { textOnly } from "./classify";
-import { beijingDay } from "./dashboard";
-import { groupWorks, publicationDay } from "./foresight";
-import type { Paper } from "./types";
-import type { ResearchSignal } from "./research-signals";
-import { sentences, signalRules } from "./analysis";
-import { publicationDateStatus } from "./publication-date";
-import { retrieve, diversityPick, type RetrievalMetadata } from "./retrieval";
+import { textOnly } from "../../lib/classify";
+import { beijingDay } from "../../lib/dashboard";
+import { groupWorks, publicationDay } from "../../lib/foresight";
+import type { Paper } from "../../lib/types";
+import type { ResearchSignal } from "../../lib/research-signals";
+import { sentences, signalRules } from "../../lib/analysis";
+import { publicationDateStatus } from "../../lib/publication-date";
+import { retrieve, diversityPick, type RetrievalMetadata } from "../../lib/retrieval";
 
 export type AiSourceKind = "paper" | "github" | "news";
 /** Signal adapters exist only in the analysis request, never in the paper library. */

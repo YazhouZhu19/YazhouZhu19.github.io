@@ -60,3 +60,23 @@ export async function mainView(page: Page, en: boolean, index: number) {
   ];
   await expect(page.locator(markers[index])).toBeVisible();
 }
+
+export async function expectNoModelTools(page: Page) {
+  await expect(
+    page.locator(".ai-model-settings, .ai-research-panel, .ai-result, .signals-analysis"),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: /Analyze these results|分析当前结果|Analyze with free AI|免费 AI 分析|View assessment|查看研判|Save and assess|保存并分析/,
+    }),
+  ).toHaveCount(0);
+  const bundles = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .map((entry) => entry.name)
+      .filter((url) =>
+        /\/assets\/(?:ai-(?:research-panel|worker|client|models)|web-?llm|mlc-ai)-/i.test(url),
+      ),
+  );
+  expect(bundles).toEqual([]);
+}

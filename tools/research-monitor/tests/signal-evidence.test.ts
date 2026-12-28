@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAiMessages, parseAiReport, prepareAiEvidence, type AiSpec } from "../lib/ai-evidence";
-import { aiEvidenceBatches, buildAiSynthesis, getAiSettings, runAiAnalysis } from "../lib/ai-client";
-import { explicitEvidenceKeys, findRelatedSignals, prepareCombinedAiEvidence } from "../lib/signal-evidence";
+import { buildAiMessages, parseAiReport, prepareAiEvidence, type AiSpec } from "./helpers/evidence-fixtures";
+import { explicitEvidenceKeys, findRelatedSignals } from "../lib/signal-evidence";
+import { prepareCombinedAiEvidence } from "./helpers/evidence-sample";
 import type { GitHubSignal, NewsSignal } from "../lib/research-signals";
 import type { Paper } from "../lib/types";
 
@@ -158,7 +158,6 @@ test("joint sampling represents every eligible kind without treating counts as i
     true,
   );
   assert.equal(result.sampled, true);
-  assert.deepEqual(aiEvidenceBatches(result, true).flat(), result.papers);
   const messages = buildAiMessages(result),
     envelope = JSON.parse(messages[1].content);
   assert.equal(envelope.papers, undefined);
@@ -337,7 +336,7 @@ test("same URL snapshots are deduplicated within kind, with content changes inva
   assert.notEqual(result.key, changed.key);
 });
 
-test("batch metadata reports actual kinds and synthesis preserves citation kind and snippet uncertainty", () => {
+test("evidence metadata distinguishes supplied sources and rejects unknown citation IDs", () => {
   const data = prepareCombinedAiEvidence(
     [paper("a")],
     [github("r"), news("n")],
@@ -374,13 +373,9 @@ test("batch metadata reports actual kinds and synthesis preserves citation kind 
     report,
   );
   assert.throws(() => parseAiReport(JSON.stringify(report), ["a"]), /outside the supplied evidence/);
-  const synthesis = JSON.parse(buildAiSynthesis(data, [report], true).messages[1].content);
-  assert.deepEqual(synthesis.references, [
-    { id: snippet.id, kind: "news", snippetOnly: true, linkedPaperIds: [] },
-  ]);
 });
 
-test("Chinese mixed evidence remains bounded and no private paper fields enter a cloud payload", () => {
+test("Chinese mixed evidence excludes private paper fields", () => {
   const data = prepareCombinedAiEvidence(
     [
       paper("a", {
@@ -398,74 +393,5 @@ test("Chinese mixed evidence remains bounded and no private paper fields enter a
     6,
     now,
   );
-  assert.deepEqual(aiEvidenceBatches(data, true).flat(), data.papers);
   assert.doesNotMatch(JSON.stringify(buildAiMessages(data)), /PRIVATE WATCHLIST|PRIVATE NOTE/);
-});
-
-test("mixed cloud analysis accepts only supplied typed citations and records the actual model", async () => {
-  const data = prepareCombinedAiEvidence(
-    [paper("a")],
-    [github("r"), news("n")],
-    spec,
-    ["paper", "github", "news"],
-    6,
-    now,
-  );
-  const originalFetch = globalThis.fetch;
-  let calls = 0;
-  const config = { ...getAiSettings(), provider: "openrouter" as const, apiKey: "test-key", paid: false };
-  const answer = {
-    summary: "A research result, code snapshot and unverified announcement offer different signals.",
-    findings: [
-      {
-        title: "Check implementation and evidence separately",
-        kind: "method",
-        observation: "These records describe a paper, available code and a publisher claim.",
-        forecast: "External validation could test a common technical approach.",
-        alternative: "These records may describe the same underlying work.",
-        nextStep: "Read the original article and run an independent evaluation.",
-        paperIds: data.papers.map((item) => item.id),
-      },
-    ],
-    limitations: ["News is only an unverified search excerpt; code activity is not quality."],
-  };
-  try {
-    globalThis.fetch = async (_url, init) => {
-      calls++;
-      const request = JSON.parse(String(init?.body));
-      const input = JSON.parse(
-        request.messages.find((message: { role: string }) => message.role === "user").content,
-      );
-      assert.deepEqual(
-        new Set(input.evidence.map((item: { kind: string }) => item.kind)),
-        new Set(["paper", "github", "news"]),
-      );
-      assert.equal(input.papers, undefined);
-      assert.deepEqual(request.provider.max_price, { prompt: 0, completion: 0 });
-      return new Response(
-        JSON.stringify({
-          model: "actual/free-model",
-          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(answer) } }],
-        }),
-        { status: 200 },
-      );
-    };
-    const result = await runAiAnalysis(data, config, {
-      signal: new AbortController().signal,
-      onProgress: () => {},
-    });
-    assert.equal(calls, 1);
-    assert.equal(result.model, "actual/free-model");
-    assert.deepEqual(
-      result.report.findings[0].paperIds,
-      data.papers.map((item) => item.id),
-    );
-    answer.findings[0].paperIds.push("signal:news:invented");
-    await assert.rejects(
-      runAiAnalysis(data, config, { signal: new AbortController().signal, onProgress: () => {} }),
-      /citation validation/,
-    );
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
 });

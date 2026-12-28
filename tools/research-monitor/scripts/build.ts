@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { build } from "vite";
 import { runBudget } from "./measure-budget";
 import { webDataUrl } from "./web-config";
@@ -8,6 +9,16 @@ if (args.length > 1 || (args[0] && args[0] !== "--full"))
   throw new Error("Expected npm run build, build:web or build:full");
 const webOnly = args[0] !== "--full";
 await build({ mode: webOnly ? "production" : "offline" });
+// Guard both locale entry points and every lazy chunk, including the advanced workspace.
+for (const path of ["index.html", "en/index.html", "bundle-report.json"]) {
+  const output = await readFile("dist/" + path, "utf8");
+  if (
+    /imaging-folio-analysis\.|Sign in for GPT|@mlc-ai|ai-(?:worker|research-panel|client|models|evidence)\./i.test(
+      output,
+    )
+  )
+    throw new Error("Unexpected inference entry point in " + path);
+}
 if (webOnly) {
   await installWebRelease("dist", {
     base: webDataUrl(),

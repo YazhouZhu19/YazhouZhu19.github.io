@@ -165,7 +165,7 @@ export function WorkspaceHeader({
               : view === "foresight"
                 ? ui("分析", "Analysis")
                 : view === "teams"
-                  ? ui("理解积累，研判下一步", "Follow the work. Consider what comes next.")
+                  ? ui("作者与团队", "Researchers and teams")
                   : view === "github"
                     ? ui("开源洞察", "Open-source insights")
                     : view === "news"
@@ -187,8 +187,8 @@ export function WorkspaceHeader({
                   )
                 : view === "teams"
                   ? ui(
-                      "围绕你确认的 PI 与成员名单，观察研究主线与可能走向。",
-                      "Explore trajectories and possible next steps for researchers and teams you identify.",
+                      "查看作者和团队的论文，比较相邻两个 90 天内的研究方向、方法和影像模态。",
+                      "Compare research topics, methods and imaging modalities across two consecutive 90-day periods for an author or team.",
                     )
                   : view === "github"
                     ? ui(

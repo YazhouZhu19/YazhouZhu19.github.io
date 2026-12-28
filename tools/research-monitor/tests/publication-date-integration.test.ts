@@ -4,7 +4,7 @@ import { parseEpmc } from "../lib/parse";
 import { applyOutcomes, mergeRecord, normalizeRecord, parseMonitorData } from "../lib/record";
 import { buildDashboard, defaultDashboardFilters } from "../lib/dashboard";
 import { buildPreliminaryAnalysis } from "../lib/analysis";
-import { prepareAiEvidence } from "../lib/ai-evidence";
+import { prepareAiEvidence } from "./helpers/evidence-fixtures";
 import { buildForesight } from "../lib/foresight";
 import { monitorDataSchema } from "../lib/public-data-schema";
 import type { MonitorData, Paper } from "../lib/types";

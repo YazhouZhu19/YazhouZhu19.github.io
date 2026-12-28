@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, mainView, advancedUrl } from "./test-support";
+import { test, expect, mainView, advancedUrl, expectNoModelTools } from "./test-support";
 
 type Source = "github" | "news";
 const year = new Date().getUTCFullYear();
@@ -108,10 +108,9 @@ async function restoredAuthor(page: Page, en: boolean) {
   ).toHaveValue("Alex");
   await expect(page.locator(".team-author-candidates .is-selected")).toContainText("Alex Example");
   await expect(page.locator(".team-assessment-heading h3")).toHaveText("Alex Example");
-  await expect(page.locator(".ai-analysis-actions button[type=submit]")).toHaveText(
-    en ? "Analyze with free AI" : "免费 AI 分析",
-  );
-  await expect(page.locator(".ai-result")).toHaveCount(0);
+  await expect(page.locator("#team-trajectory-title")).toBeVisible();
+  await expect(page.locator(".team-trajectory-periods > div")).toHaveCount(2);
+  await expectNoModelTools(page);
   const params = new URLSearchParams(new URL(page.url()).hash.split("?")[1]);
   expect(params.get("author")).toBe("directory:name:alexexample");
   expect([...params.keys()].sort()).toEqual(["author", "q", "sort", "track"]);

@@ -72,12 +72,6 @@ const NewsDashboard = lazy(() => import("./news-dashboard").then((m) => ({ defau
 const NewsDashboardSummary = lazy(() =>
   import("./news-dashboard").then((m) => ({ default: m.NewsDashboardSummary })),
 );
-const AiModelSettings = lazy(() =>
-  import("./ai-research-panel").then((m) => ({ default: m.AiModelSettings })),
-);
-const AiResearchPanel = lazy(() =>
-  import("./ai-research-panel").then((m) => ({ default: m.AiResearchPanel })),
-);
 
 type Props = {
   kind: "github" | "news";
@@ -186,16 +180,14 @@ export function ResearchSignalsView({
   );
   const deferredQuery = useDeferredValue(query);
   // Only public filters are retained by the workspace. Explicit URL restores remount this
-  // session, cancelling pending drills and leaving analysis/comparison opt-in.
+  // session, cancelling pending drills and clearing comparison selections.
   const [limit, setLimit] = useState(24);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [analyze, setAnalyze] = useState(false);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
-  const analysisRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const selectionAction = useRef(createLatestAsyncAction()).current;
   const recordsRequested = useRef(false);
@@ -219,7 +211,7 @@ export function ResearchSignalsView({
     !from &&
     !to &&
     (kind === "github" ? githubClock === "activity" : newsClock === "publication");
-  const needsRecords = view === "library" || analyze || !defaultScope || compareIds.length > 0;
+  const needsRecords = view === "library" || !defaultScope || compareIds.length > 0;
   useEffect(() => {
     if (needsRecords && !recordsLoaded) {
       recordsRequested.current = true;
@@ -502,8 +494,8 @@ export function ResearchSignalsView({
   }, [kind, newsModel, summaryOnly, manifest, recordsLoaded]);
   const groupedNews = kind === "news" && newsGroupEvents;
   const libraryResultCount = groupedNews ? newsEvents.length : filtered.length;
-  const analysisRecords = useMemo(
-    () => filtered.filter((record) => record.relevance?.level === "direct"),
+  const reviewCount = useMemo(
+    () => filtered.reduce((count, record) => count + (record.relevance?.level === "direct" ? 0 : 1), 0),
     [filtered],
   );
   const compared = useMemo(
@@ -646,10 +638,6 @@ export function ResearchSignalsView({
         });
       },
     );
-  };
-  const showAnalysis = () => {
-    setAnalyze(true);
-    requestAnimationFrame(() => analysisRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   const noDate = t("未提供日期", "Date not provided");
   const searchControl = (
@@ -1053,8 +1041,8 @@ export function ResearchSignalsView({
         </p>
         <p className="signals-filter-hint" id={`${fieldId}-relevance-hint`}>
           {t(
-            "总览默认包括全部线索；高相关与待复核可分别筛选。待复核记录不进入 AI 研判。",
-            "The overview includes all leads by default; filter direct and review candidates separately. Candidates do not enter AI assessments.",
+            "总览默认包括全部线索。可按相关性分别查看高相关记录和待复核线索。",
+            "The overview includes all leads by default. Use the relevance filter to separate direct matches from records that need review.",
           )}
           {t(
             "相关性不代表科研质量或效果验证。",
@@ -1477,15 +1465,6 @@ export function ResearchSignalsView({
                     {kind === "github" ? t("个项目", "repositories") : t("条发布", "announcements")}
                   </span>
                 </h2>
-                <button
-                  type="button"
-                  className="foresight-button foresight-button-primary"
-                  disabled={!analysisRecords.length || loading}
-                  onClick={showAnalysis}
-                >
-                  {t("分析当前结果", "Analyze these results")}
-                  <ArrowUpRight size={14} />
-                </button>
               </div>
               {kind === "news" && (
                 <div className="news-event-mode">
@@ -1511,11 +1490,11 @@ export function ResearchSignalsView({
                   </p>
                 </div>
               )}
-              {filtered.length > analysisRecords.length && (
+              {reviewCount > 0 && (
                 <p className="signals-analysis-exclusion">
                   {t(
-                    `当前结果含 ${filtered.length - analysisRecords.length} 条待复核线索。分析仅使用其中 ${analysisRecords.length} 条高相关记录。`,
-                    `These results include ${filtered.length - analysisRecords.length} leads needing review. Analysis uses only the ${analysisRecords.length} directly relevant records.`,
+                    `高相关记录 ${filtered.length - reviewCount} 条，待复核线索 ${reviewCount} 条。`,
+                    `Direct matches: ${filtered.length - reviewCount} · Records needing review: ${reviewCount}`,
                   )}
                 </p>
               )}
@@ -1671,53 +1650,11 @@ export function ResearchSignalsView({
               {t("论文关联读取失败，点击重试", "Paper links could not load. Retry")}
             </button>
           ) : (
-            t("正在读取论文关联与联合研判所需资料…", "Loading paper links and evidence for joint assessment…")
+            t("正在读取关联论文…", "Loading related papers…")
           )}
         </div>
       )}
       {sourceHealth}
-      <div ref={analysisRef} className="signals-analysis">
-        {view === "library" && analyze && (
-          <>
-            <div className="signals-analysis-heading">
-              <h2>{t("从当前结果形成研究判断", "Build an assessment from these results")}</h2>
-              <button type="button" className="foresight-button" onClick={() => setAnalyze(false)}>
-                {t("收起分析", "Close analysis")}
-              </button>
-            </div>
-            <p className="signals-analysis-description">
-              {t(
-                "筛选结果中的高相关记录用于分析，再在下方选择时间范围；待复核线索不进入研判。勾选论文可联合论文库，“分析”页提供三类来源的规则综合分析。",
-                "Only directly relevant filtered records enter this assessment; review candidates are excluded. Choose a date range below. Include papers to connect with the paper library, or inspect rule-based results across all three sources on the Analysis page.",
-              )}
-            </p>
-            <Suspense fallback={viewLoading}>
-              <AiModelSettings />
-              <AiResearchPanel
-                papers={papers}
-                papersReady={papersReady}
-                papersError={papersError}
-                onLoadPapers={onLoadPapers}
-                signals={analysisRecords}
-                initialSources={[kind]}
-                mode="interest"
-                subjectId={`${kind}-library`}
-                title={
-                  kind === "github"
-                    ? t("GitHub 项目分析", "GitHub repository assessment")
-                    : t("模型与进展分析", "Model and progress assessment")
-                }
-                description={t(
-                  "输入需要判断的问题，比较技术路线、复现条件、证据缺口与下一步值得验证的机会。",
-                  "Ask a question about methods, reproducibility, evidence gaps, and opportunities worth testing.",
-                )}
-                onPaper={onPaper}
-                onDrill={onDrill}
-              />
-            </Suspense>
-          </>
-        )}
-      </div>
     </div>
   );
 }
